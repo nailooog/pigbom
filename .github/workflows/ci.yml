@@ -1,0 +1,63 @@
+name: CI
+
+# Type checking, unit tests and a production build for every pull request and
+# push to main.  Deployment lives in deploy.yml.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: '22'
+
+jobs:
+  test:
+    name: Typecheck, test and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Verify committed seed vulnerability database
+        run: node scripts/crawler/verify.mjs --db public/data/vuln --seed --log-level info
+
+      - name: Validate workflows and data
+        run: |
+          node -e "
+            const fs = require('node:fs');
+            const path = require('node:path');
+            const YAML = require('yaml');
+            for (const file of fs.readdirSync('.github/workflows')) {
+              if (!/\.ya?ml$/.test(file)) continue;
+              const document = YAML.parse(fs.readFileSync(path.join('.github/workflows', file), 'utf8'));
+              if (!document || !document.jobs) throw new Error(file + ': missing jobs');
+              console.log('workflow ok: ' + file);
+            }
+          "
+
+      - name: Production build
+        run: npm run build

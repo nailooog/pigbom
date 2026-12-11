@@ -1,0 +1,114 @@
+name: Deploy
+
+# Builds the static Pig BOM site and deploys it to GitHub Pages.
+#
+# Triggers:
+#  - pushes to main,
+#  - manual dispatch (Lead can deploy on demand),
+#  - completion of the "Sync vulnerability data" workflow (successful runs
+#    only), so a fresh vulnerability database goes live with the next deploy.
+#
+# For forks: enable Pages with "GitHub Actions" as the source, run this
+# workflow once, and set the `VITE_BASE` repository variable when hosting under
+# a custom path/domain (see docs/vulnerability-data.md).
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  workflow_run:
+    workflows: ["Sync vulnerability data"]
+    types: [completed]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  NODE_VERSION: '22'
+
+jobs:
+  build:
+    name: Build static site
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run tests
+        run: npm test
+
+      - name: Download latest vulnerability database release asset
+        if: github.event_name != 'pull_request'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p .vuln-db
+          gh release download vuln-db --pattern 'vuln-db.tar.gz' --dir .vuln-db --clobber \
+            || echo "::warning::Could not download the published vulnerability database; the committed seed database will be used instead."
+
+      - name: Prepare vulnerability database
+        run: |
+          set -euo pipefail
+          if [ -f .vuln-db/vuln-db.tar.gz ]; then
+            echo "Installing published vulnerability database from release asset..."
+            rm -rf public/data/vuln
+            mkdir -p public/data/vuln
+            tar -xzf .vuln-db/vuln-db.tar.gz -C public/data/vuln
+            node scripts/crawler/verify.mjs --db public/data/vuln --log-level info
+            node -e "
+              const fs = require('node:fs');
+              const meta = JSON.parse(fs.readFileSync('public/data/vuln/meta.json', 'utf8'));
+              console.log('Vulnerability database: ' + meta.totalRecords + ' advisories, built ' + meta.generatedAt);
+            "
+          else
+            echo "Using the committed seed vulnerability database (public/data/vuln)."
+            node scripts/crawler/verify.mjs --db public/data/vuln --seed --log-level info
+          fi
+
+      - name: Build site
+        run: |
+          set -euo pipefail
+          if [ -n "${{ vars.VITE_BASE }}" ]; then
+            export VITE_BASE="${{ vars.VITE_BASE }}"
+            echo "Building with VITE_BASE=$VITE_BASE"
+          fi
+          npm run build
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

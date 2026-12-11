@@ -1,0 +1,111 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-11T12:23:07.000Z",
+  "seed": true,
+  "generator": "pigbom-crawler",
+  "generatorVersion": "1.1.0",
+  "totalRecords": 3530,
+  "shardCount": 448,
+  "ecosystems": {
+    "cargo": {
+      "buckets": 32,
+      "records": 139,
+      "packages": 34
+    },
+    "composer": {
+      "buckets": 16,
+      "records": 477,
+      "packages": 28
+    },
+    "gem": {
+      "buckets": 16,
+      "records": 355,
+      "packages": 34
+    },
+    "golang": {
+      "buckets": 64,
+      "records": 412,
+      "packages": 32
+    },
+    "hackage": {
+      "buckets": 8,
+      "records": 2,
+      "packages": 1
+    },
+    "hex": {
+      "buckets": 8,
+      "records": 26,
+      "packages": 6
+    },
+    "maven": {
+      "buckets": 64,
+      "records": 779,
+      "packages": 37
+    },
+    "npm": {
+      "buckets": 128,
+      "records": 520,
+      "packages": 61
+    },
+    "nuget": {
+      "buckets": 32,
+      "records": 44,
+      "packages": 17
+    },
+    "pub": {
+      "buckets": 8,
+      "records": 2,
+      "packages": 2
+    },
+    "pypi": {
+      "buckets": 64,
+      "records": 768,
+      "packages": 48
+    },
+    "swift": {
+      "buckets": 8,
+      "records": 12,
+      "packages": 2
+    }
+  },
+  "sources": [
+    {
+      "id": "osv",
+      "records": 4603
+    },
+    {
+      "id": "rustsec",
+      "records": 112
+    },
+    {
+      "id": "govulndb",
+      "records": 374
+    },
+    {
+      "id": "pypa",
+      "records": 698
+    },
+    {
+      "id": "rubysec",
+      "records": 364
+    },
+    {
+      "id": "php",
+      "records": 303
+    }
+  ],
+  "bytes": {
+    "total": 6174224,
+    "shards": 6172447,
+    "meta": 1777
+  },
+  "checksum": {
+    "algorithm": "sha256",
+    "target": "meta.json",
+    "value": "e263a7ba6ae189c7bd8e0236bed47426ca603e3161978ad7fc30f7df92dfcea0"
+  },
+  "limits": {
+    "maxDatabaseBytes": 83886080,
+    "maxSeedDatabaseBytes": 8388608
+  }
+}
