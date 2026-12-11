@@ -349,3 +349,11 @@ export function useDocumentLocaleSync(locale: string, dir: 'ltr' | 'rtl') {
     applyDocumentLocale(locale, dir)
   }, [locale, dir])
 }
+
+// HMR safety: these modules hold React context/store singletons. A hot swap
+// would orphan the existing provider, so reload the page instead.
+if (import.meta.hot) {
+  import.meta.hot.accept(() => {
+    window.location.reload()
+  })
+}

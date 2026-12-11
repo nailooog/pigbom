@@ -1,0 +1,19 @@
+{
+  "name": "Pig BOM",
+  "short_name": "Pig BOM",
+  "description": "Client-side software bill of materials scanner with offline vulnerability intelligence.",
+  "id": "/",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F7F6F3",
+  "theme_color": "#F7F6F3",
+  "lang": "en",
+  "dir": "ltr",
+  "categories": ["utilities", "developer"],
+  "icons": [
+    { "src": "./brand/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "./brand/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

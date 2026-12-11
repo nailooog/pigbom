@@ -1,6 +1,8 @@
 {
-  "_meta": { "name": "English", "dir": "ltr" },
-
+  "_meta": {
+    "name": "English",
+    "dir": "ltr"
+  },
   "a11y.skipToContent": "Skip to content",
   "a11y.navigation": "Main navigation",
   "a11y.openMenu": "Open menu",
@@ -23,7 +25,6 @@
   "a11y.dependencies": "Dependency tree",
   "a11y.treeExpand": "Expand {name}",
   "a11y.treeCollapse": "Collapse {name}",
-
   "common.all": "All",
   "common.none": "None",
   "common.cancel": "Cancel",
@@ -38,7 +39,6 @@
   "common.download": "Download",
   "common.loading": "Loading…",
   "common.unavailable": "Unavailable",
-
   "severity.critical": "Critical",
   "severity.high": "High",
   "severity.medium": "Medium",
@@ -46,7 +46,6 @@
   "severity.info": "Info",
   "severity.unknown": "Unknown",
   "severity.label": "Severity",
-
   "scope.required": "prod",
   "scope.dev": "dev",
   "scope.optional": "optional",
@@ -54,16 +53,13 @@
   "scope.build": "build",
   "scope.test": "test",
   "scope.unknown": "unknown",
-
   "nav.scan": "Scan",
   "nav.workspace": "Workspace",
   "nav.sources": "Data sources",
-
   "header.scanning": "Scanning",
   "header.theme.light": "Light",
   "header.theme.dark": "Dark",
   "header.theme.system": "System",
-
   "home.eyebrow": "Software bill of materials",
   "home.title": "Know what's inside your software.",
   "home.subtitle": "Scan any project for every dependency and known vulnerability.",
@@ -79,8 +75,14 @@
   "home.ecosystems.more": "+{count} more",
   "home.error.title": "Scan failed",
   "home.error.body": "The files could not be read. Try a different archive or folder.",
+  "scan.error.unsupported": "This file type is not supported. Use a zip, tar.gz, tgz, or a project folder.",
+  "scan.error.corrupt": "The archive appears to be damaged.",
+  "scan.error.encrypted": "This archive is password protected.",
+  "scan.error.limits": "The project is too large to scan.",
+  "scan.error.noInput": "No files were selected.",
+  "scan.error.read": "A file could not be read.",
+  "scan.error.internal": "Something went wrong while scanning.",
   "home.error.retry": "Try again",
-
   "scan.title": "Scanning project",
   "scan.starting": "Starting scan…",
   "scan.phase.reading": "Reading files",
@@ -97,7 +99,6 @@
   "scan.components_other": "{count} components",
   "scan.cancel": "Cancel scan",
   "scan.cancelled": "Scan cancelled",
-
   "workspace.newScan": "New scan",
   "workspace.export": "Export",
   "workspace.meta.components_one": "{count} component",
@@ -116,7 +117,6 @@
   "workspace.summary.clean": "None",
   "workspace.summary.unavailable": "Unavailable",
   "workspace.summary.view": "View vulnerabilities",
-
   "components.search": "Search packages",
   "components.view": "View",
   "components.view.tree": "Tree",
@@ -153,7 +153,6 @@
   "components.empty.body": "Adjust the filters or search.",
   "components.empty.initial.title": "No components found",
   "components.empty.initial.body": "No supported manifests were found in this scan.",
-
   "details.title": "Package details",
   "details.purl": "Package URL",
   "details.registry": "Registry",
@@ -175,7 +174,6 @@
   "details.vulnerabilities": "Vulnerabilities",
   "details.noVulnerabilities": "No known vulnerabilities.",
   "details.homepage": "Homepage",
-
   "vulns.search": "Search advisories or packages",
   "vulns.filter.direct": "Direct only",
   "vulns.overview.advisories_one": "{count} advisory",
@@ -195,7 +193,6 @@
   "vulns.noFix": "No fix available",
   "vulns.published": "Published {date}",
   "vulns.affectedPackages": "Affected packages",
-
   "vulnDetail.title": "Advisory",
   "vulnDetail.details": "Details",
   "vulnDetail.affectedVersions": "Affected versions",
@@ -213,7 +210,6 @@
   "vulnDetail.ecosystem": "Ecosystem",
   "vulnDetail.back": "Back to package",
   "vulnDetail.noDetails": "No further details.",
-
   "export.title": "Export bill of materials",
   "export.subtitle": "Choose a format for this scan.",
   "export.format.cyclonedx.name": "CycloneDX",
@@ -236,7 +232,6 @@
   "export.preparing": "Preparing…",
   "export.success": "Export ready",
   "export.error": "Export failed",
-
   "sources.title": "Data sources",
   "sources.subtitle": "Offline vulnerability intelligence used for every scan.",
   "sources.sync": "Last synced {date}",
@@ -256,15 +251,12 @@
   "sources.empty.title": "Vulnerability data unavailable",
   "sources.empty.body": "The database metadata could not be loaded.",
   "sources.loading": "Loading data sources…",
-
   "footer.privacy": "Runs entirely in your browser.",
   "footer.sources": "Data sources",
   "footer.synced": "Vulnerability data · {date}",
-
   "units.seconds": "s",
   "units.milliseconds": "ms",
   "units.minutes": "min",
-
   "toast.exportSuccess": "Export ready",
   "toast.exportError": "Export failed",
   "toast.scanCancelled": "Scan cancelled",
