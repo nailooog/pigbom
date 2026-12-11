@@ -7,9 +7,13 @@
 **Software bill of materials, entirely in your browser.**
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-17161a.svg)](LICENSE)
+[![Deploy](https://github.com/nailooog/pigbom/actions/workflows/deploy.yml/badge.svg)](https://github.com/nailooog/pigbom/actions/workflows/deploy.yml)
+[![Live](https://img.shields.io/badge/live-nailooog.github.io%2Fpigbom-e98a9e.svg)](https://nailooog.github.io/pigbom/)
 [![Client-side](https://img.shields.io/badge/processing-100%25%20client--side-e98a9e.svg)](#privacy)
 [![Ecosystems](https://img.shields.io/badge/ecosystems-19-17161a.svg)](#supported-ecosystems)
 [![Languages](https://img.shields.io/badge/languages-20-17161a.svg)](#languages)
+
+**Live demo: [nailooog.github.io/pigbom](https://nailooog.github.io/pigbom/)**
 
 Drop a source archive or project folder and get a complete inventory of every
 dependency — across 19 package ecosystems — matched against a daily-refreshed
