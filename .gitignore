@@ -1,0 +1,70 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+.yarn/
+jspm_packages/
+
+# Build output
+dist/
+dist-ssr/
+build/
+out/
+*.tsbuildinfo
+vite.config.*.timestamp-*
+
+# Environment and secrets — never commit credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+credentials/
+.netrc
+.npmrc.local
+wrangler.toml.local
+
+# Local tooling and sandbox artifacts
+.tmp/
+.cache/
+.data-raw/
+.vite/
+coverage/
+.nyc_output/
+playwright-report/
+test-results/
+*.log
+npm-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+chromium-profile/
+
+# Internal planning, agent scratchpads and development notes (kept out of the repo)
+.planning/
+.agents/
+.dsh/
+.scratch/
+*.plan.md
+*.notes.md
+*.local.md
+TODO.local.md
+tasks/
+handoffs/
+
+# Raw vulnerability crawl caches (CI uses its own action cache; never committed)
+.crawl-cache/
+.crawl-output/
+data-raw/
+*.ndjson.zst
+
+# Editors and OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+*.swp
+*.swo
