@@ -152,6 +152,9 @@ const VulnGroupRow = memo(function VulnGroupRow({ group, expanded, onToggleGroup
         </span>
 
         <span className="vuln-row__body">
+          <span className="vuln-row__title" title={summary || group.id}>
+            {summary || group.id}
+          </span>
           <span className="vuln-row__head">
             <span className="vuln-row__id mono">{group.id}</span>
             {aliases.map((alias) => (
@@ -162,9 +165,6 @@ const VulnGroupRow = memo(function VulnGroupRow({ group, expanded, onToggleGroup
             {group.score !== undefined ? (
               <span className="vuln-row__score">{`CVSS ${group.score.toFixed(1)}`}</span>
             ) : null}
-          </span>
-          <span className="vuln-row__summary" title={summary}>
-            {summary}
           </span>
           <span className="vuln-row__meta">
             <span>{t('vulns.group.count', { count: group.matches.length })}</span>
