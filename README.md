@@ -1,0 +1,132 @@
+<div align="center">
+
+<img src="public/brand/og.png" alt="Pig BOM" width="720" />
+
+# Pig BOM
+
+**Software bill of materials, entirely in your browser.**
+
+[![License: MIT](https://img.shields.io/badge/license-MIT-17161a.svg)](LICENSE)
+[![Client-side](https://img.shields.io/badge/processing-100%25%20client--side-e98a9e.svg)](#privacy)
+[![Ecosystems](https://img.shields.io/badge/ecosystems-19-17161a.svg)](#supported-ecosystems)
+[![Languages](https://img.shields.io/badge/languages-20-17161a.svg)](#languages)
+
+Drop a source archive or project folder and get a complete inventory of every
+dependency — across 19 package ecosystems — matched against a daily-refreshed
+offline vulnerability database. No uploads, no account, no server.
+
+</div>
+
+---
+
+## Highlights
+
+- **Everything stays local.** Archives are parsed by a Web Worker pool; BOM contents are never uploaded. The only network requests are reads of the public vulnerability database.
+- **19 ecosystems, one BOM.** Node.js, Python, Go, Rust, Java, .NET, Ruby, PHP, Dart, Swift, Elixir, Objective-C/CocoaPods, C/C++ (Conan, vcpkg), R, Haskell, Lua, Conda and loose manifests — including monorepos that mix several of them.
+- **Security intelligence built in.** Client-side matching against CVEs/GHSAs from eight sources, with fixed versions, CVSS, CWEs and source links. The database refreshes daily through GitHub Actions.
+- **Tree and table views.** A dependency tree that follows the real lockfile graph, and a virtualized table that stays smooth on projects with tens of thousands of components.
+- **Standard SBOM export.** CycloneDX 1.5, SPDX 2.3, CSV and native JSON, with purls, hashes, licenses, scopes and dependency relationships.
+- **20 languages, dark/light themes.** Fully localized UI with RTL support; system-aware theming.
+- **Fast by design.** Streaming extraction, worker-based parsing, sharded lazy vulnerability data, IndexedDB caching and virtualized rendering.
+
+## Screenshots
+
+| Scan | Components |
+| --- | --- |
+| ![Home](docs/screenshots/home-light.png) | ![Component tree](docs/screenshots/workspace-tree-light.png) |
+
+| Vulnerabilities | Dark mode |
+| --- | --- |
+| ![Vulnerabilities](docs/screenshots/vulnerabilities-dark.png) | ![Workspace dark](docs/screenshots/workspace-tree-dark.png) |
+
+| Table view | Data sources |
+| --- | --- |
+| ![Table](docs/screenshots/workspace-table-light.png) | ![Data sources](docs/screenshots/sources-dark.png) |
+
+| Mobile | Arabic (RTL) |
+| --- | --- |
+| ![Mobile](docs/screenshots/home-mobile-light.png) | ![Arabic RTL](docs/screenshots/home-ar-rtl.png) |
+
+## Quick start
+
+```bash
+npm ci
+npm run dev      # http://127.0.0.1:5173/
+```
+
+A multi-ecosystem sample project is bundled (`public/samples/demo-project.zip`)
+and available from the home page. The committed seed vulnerability database makes
+security results work offline; refresh it with `npm run data:seed`.
+
+Production build:
+
+```bash
+npm run build    # dist/, base path /pigbom/
+npm run preview
+```
+
+## Supported ecosystems
+
+| Ecosystem | Manifests and lockfiles |
+| --- | --- |
+| npm | `package.json`, `package-lock.json` v1–v3, `npm-shrinkwrap.json`, `yarn.lock`, `pnpm-lock.yaml`, installed `node_modules` |
+| PyPI | `requirements.txt`, `poetry.lock`, `Pipfile.lock`, `pyproject.toml`, `uv.lock`, installed `dist-info` |
+| Go | `go.mod`, `go.sum` |
+| Cargo | `Cargo.lock`, `Cargo.toml` |
+| Maven | `pom.xml`, `gradle.lockfile`, Gradle build scripts |
+| NuGet | `packages.lock.json`, `packages.config`, `*.csproj` |
+| RubyGems | `Gemfile.lock`, `Gemfile` |
+| Composer | `composer.lock`, `composer.json` |
+| CocoaPods / Swift | `Podfile.lock`, `Package.resolved` |
+| Dart / Elixir | `pubspec.lock`, `pubspec.yaml`, `mix.lock` |
+| Conan / vcpkg | `conan.lock`, `conanfile.txt`, `vcpkg.json` |
+| R / Haskell / Conda / LuaRocks | `renv.lock`, `stack.yaml.lock`, `cabal.project.freeze`, `environment.yml`, `luarocks.lock` |
+
+## Vulnerability intelligence
+
+The daily sync collects advisories from **OSV.dev**, **NVD**, **GitHub Advisory
+Database** (via OSV aliases), **RustSec**, the **Go vulnerability database**,
+**PyPA advisory database**, **RubySec** and **FriendsOfPHP security advisories**,
+normalizes them into OSV-compatible records, deduplicates by CVE/GHSA alias and
+publishes a sharded offline database as a GitHub Release asset. The deploy
+workflow downloads the latest database before building the site.
+
+The browser fetches only the shards for ecosystems and package-name buckets
+present in the scanned BOM, caches them in IndexedDB and matches versions locally
+with ecosystem-specific comparators (semver, PEP 440, Maven, RubyGems, NuGet,
+Composer, …).
+
+Details: [docs/vulnerability-data.md](docs/vulnerability-data.md).
+
+## Privacy
+
+Pig BOM has no backend, analytics or telemetry. Uploaded files, extracted
+manifests and generated BOMs remain in browser memory and are discarded when the
+tab is closed. Preferences (theme, language) are stored in `localStorage`.
+
+## Deployment
+
+Static site on GitHub Pages, refreshed daily by GitHub Actions. Fork setup,
+workflow behavior, custom base paths and secrets are documented in
+[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
+## Development
+
+```bash
+npm run dev          # dev server
+npm run typecheck    # strict TypeScript
+npm test             # engine, matching and crawler tests
+npm run build        # production build
+npm run crawl        # run the vulnerability crawlers locally
+npm run data:build   # rebuild the sharded database
+npm run i18n:check   # locale completeness check
+npm run icons:fetch  # regenerate the bundled icon data
+```
+
+Architecture, performance decisions and extension points:
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## License
+
+[MIT](LICENSE). Third-party icon, font and vulnerability-data attributions are
+listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
