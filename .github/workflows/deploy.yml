@@ -102,6 +102,10 @@ jobs:
 
       - name: Configure Pages
         uses: actions/configure-pages@v5
+        with:
+          # First run on a fresh fork: enable Pages with the GitHub Actions
+          # source automatically instead of failing until it is configured.
+          enablement: true
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
