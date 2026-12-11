@@ -4,6 +4,8 @@
 
 # Pig BOM
 
+[**English**](README.md) · [简体中文](README.zh-CN.md)
+
 **Software bill of materials, entirely in your browser.**
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-17161a.svg)](LICENSE)
