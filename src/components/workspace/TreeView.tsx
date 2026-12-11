@@ -60,7 +60,6 @@ const TreeRowItem = memo(function TreeRowItem({ row, graph, onToggle, onOpen }: 
       role="treeitem"
       aria-level={row.depth + 1}
       aria-expanded={row.expandable ? row.expanded : undefined}
-      aria-label={row.kind === 'component' ? t('a11y.viewDetails', { name: row.label }) : row.label}
       tabIndex={0}
       onClick={activate}
       onKeyDown={onKeyDown}
@@ -110,7 +109,9 @@ const TreeRowItem = memo(function TreeRowItem({ row, graph, onToggle, onOpen }: 
 
         {component ? (
           component.version.length > 0 ? (
-            <span className="tree-row__version mono">{component.version}</span>
+            <span className="tree-row__version mono" title={component.version}>
+              {component.version}
+            </span>
           ) : (
             <span className="badge badge--unresolved">{t('components.badge.unresolved')}</span>
           )

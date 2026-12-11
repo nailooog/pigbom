@@ -21,9 +21,9 @@ import { createHash } from 'node:crypto'
 import { readFile, readdir } from 'node:fs/promises'
 import { pathToFileURL } from 'node:url'
 import { DEFAULT_VULN_DATA_DIR, LIMITS } from '../crawler/lib/env.mjs'
-import { bucketForNormalized } from '../crawler/lib/bucket.mjs'
+import { bucketForNormalized, normalizePackageName } from '../crawler/lib/bucket.mjs'
 import { readNdjson } from '../crawler/lib/ndjson.mjs'
-import { validateBuildManifest, validateMeta, validateRecord, validateShard } from '../crawler/lib/schema.mjs'
+import { compareSemverLoose, validateBuildManifest, validateMeta, validateRecord, validateShard } from '../crawler/lib/schema.mjs'
 import { childLogger, formatBytes, formatDuration, setLogLevel } from '../crawler/lib/log.mjs'
 
 /**
@@ -59,6 +59,8 @@ export function parseArgs(argv) {
     maxShards: Number.POSITIVE_INFINITY,
     recordsPerShard: 20,
     strict: false,
+    clientVersion: null,
+    help: false,
     logLevel: 'info',
   }
   for (const raw of argv) {
@@ -89,6 +91,12 @@ export function parseArgs(argv) {
         break
       case 'strict':
         options.strict = true
+        break
+      case 'client-version':
+        options.clientVersion = nextValue() ?? null
+        break
+      case 'help':
+        options.help = true
         break
       case 'log-level':
         options.logLevel = nextValue() ?? 'info'
@@ -164,8 +172,40 @@ export async function verifyDatabase(options = {}) {
     stats.totalBytes = isObject(manifest.bytes) ? Number(manifest.bytes.total) || 0 : 0
   }
 
-  // ---- shards --------------------------------------------------------------
+  // ---- client compatibility + directory hygiene ----------------------------
+  if (typeof meta.minClientVersion === 'string' && meta.minClientVersion.trim()) {
+    if (options.clientVersion && compareSemverLoose(meta.minClientVersion, options.clientVersion) > 0) {
+      errors.push(
+        `meta.minClientVersion ${meta.minClientVersion} is newer than client version ${options.clientVersion}; refuse to ship it`,
+      )
+    }
+  }
   const ecosystemIds = Object.keys(meta.ecosystems ?? {}).sort()
+  try {
+    const topLevel = await readdir(dbDir, { withFileTypes: true })
+    const knownDirs = new Set(ecosystemIds)
+    for (const entry of topLevel) {
+      if (entry.isDirectory()) {
+        if (!knownDirs.has(entry.name)) {
+          let unexpected = []
+          try {
+            unexpected = (await readdir(path.join(dbDir, entry.name))).filter((file) => file.endsWith('.json'))
+          } catch {
+            unexpected = []
+          }
+          if (unexpected.length > 0) {
+            errors.push(`${entry.name}/: unexpected ecosystem directory with ${unexpected.length} shard file(s) not listed in meta.json`)
+          }
+        }
+      } else if (!['meta.json', 'build.json'].includes(entry.name)) {
+        warnings.push(`unexpected top-level file in database directory: ${entry.name}`)
+      }
+    }
+  } catch (error) {
+    errors.push(`database directory unreadable: ${String(error)}`)
+  }
+
+  // ---- shards --------------------------------------------------------------
   const uniqueIds = new Set()
   for (const ecosystem of ecosystemIds) {
     const info = meta.ecosystems[ecosystem]
@@ -215,16 +255,33 @@ export async function verifyDatabase(options = {}) {
         if (expectedBucket !== bucket) {
           errors.push(`${ecosystem}/${bucket}.json: package "${packageName}" belongs in bucket ${expectedBucket}`)
         }
+        const canonicalName = normalizePackageName(ecosystem, packageName)
+        if (canonicalName !== packageName) {
+          errors.push(`${ecosystem}/${bucket}.json: package key "${packageName}" is not canonical (expected "${canonicalName}")`)
+        }
         if (!Array.isArray(records)) continue
         for (const record of records) {
           if (!record || typeof record !== 'object') continue
           stats.recordsChecked += 1
           if (record.id) uniqueRecordIds.add(record.id)
-          const hasEntry = Array.isArray(record.affected)
-            ? record.affected.some((entry) => entry?.package?.ecosystem === ecosystem)
-            : false
+          const entries = Array.isArray(record.affected) ? record.affected : []
+          const hasEntry = entries.some((entry) => entry?.package?.ecosystem === ecosystem)
           if (!hasEntry) {
             errors.push(`${ecosystem}/${bucket}.json: record ${record?.id} has no ${ecosystem} affected entry`)
+          }
+          // The record stored under packages[name] must actually affect that
+          // package: shards are package-scoped by the builder, so every
+          // same-ecosystem affected entry must normalize to this package name.
+          const matchingEntry = entries.some(
+            (entry) =>
+              entry?.package?.ecosystem === ecosystem &&
+              typeof entry.package.name === 'string' &&
+              normalizePackageName(ecosystem, entry.package.name) === packageName,
+          )
+          if (!matchingEntry && hasEntry) {
+            errors.push(
+              `${ecosystem}/${bucket}.json: record ${record?.id} is stored under "${packageName}" but no affected entry normalizes to it`,
+            )
           }
           // Records must not contain GIT-only ranges (unmatchable offline).
           for (const entry of record.affected ?? []) {
@@ -352,6 +409,13 @@ function finish(errors, warnings, stats, log, startedAt) {
 /** CLI entry point. */
 async function main() {
   const options = parseArgs(process.argv.slice(2))
+  if (options.help) {
+    process.stdout.write(
+      'Usage: node scripts/crawler/verify.mjs [--db public/data/vuln] [--input .crawl-output] [--seed] ' +
+        '[--client-version 1.0.0] [--max-shards N] [--records-per-shard N] [--strict] [--log-level info]\n',
+    )
+    return
+  }
   setLogLevel(options.logLevel)
   try {
     const result = await verifyDatabase(options)

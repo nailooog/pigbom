@@ -28,7 +28,7 @@ export const info = {
   id: 'osv',
   name: 'OSV.dev',
   url: 'https://osv.dev',
-  license: 'CC-BY-4.0 / CC0-1.0 per advisory; OSV.dev code Apache-2.0',
+  license: 'Per-advisory; OSV.dev code Apache-2.0',
 }
 
 const API_BASE = 'https://api.osv.dev'
@@ -214,7 +214,11 @@ async function* crawlArchive(ctx, ecosystem, log) {
       signal: ctx.signal,
     })
   } catch (error) {
+    // A bulk archive failure in a full crawl is a coverage regression: the API
+    // fallback only knows the curated package list.  Record it so `--strict`
+    // (used by the release workflow) refuses to publish a degraded database.
     log.warn('osv.bulk_failed', { ecosystem, error: String(error) })
+    ctx.fallbacks?.push({ source: 'osv', ecosystem, reason: 'bulk-download-failed' })
     yield* crawlEcosystemViaApi(ctx, ecosystem, log, { reason: 'bulk-download-failed' })
     return
   }

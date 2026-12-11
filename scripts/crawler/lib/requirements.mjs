@@ -15,6 +15,45 @@
  * is documented and errs on the side of including the advisory.
  */
 
+/**
+ * Best-effort version ordering for comparing constraint bounds
+ * (numeric/alphabetic runs; trailing numeric zeros insignificant, alphabetic
+ * suffixes count as prereleases).  This only needs to be good enough to pick
+ * the strongest lower/upper bound from real ecosystem requirement strings.
+ */
+export function compareVersionLike(a, b) {
+  const tokenize = (value) =>
+    (String(value ?? '').match(/\d+|[a-zA-Z]+/g) ?? []).map((token) =>
+      /^\d/.test(token) ? Number.parseInt(token, 10) : token.toLowerCase(),
+    )
+  const left = tokenize(a)
+  const right = tokenize(b)
+  const limit = Math.min(left.length, right.length)
+  for (let i = 0; i < limit; i += 1) {
+    const l = left[i]
+    const r = right[i]
+    if (typeof l === 'number' && typeof r === 'number') {
+      if (l !== r) return l < r ? -1 : 1
+      continue
+    }
+    if (typeof l === 'number' && typeof r === 'string') return 1
+    if (typeof l === 'string' && typeof r === 'number') return -1
+    if (l !== r) return l < r ? -1 : 1
+  }
+  if (left.length === right.length) return 0
+  const longer = left.length > right.length ? left : right
+  const sign = left.length > right.length ? 1 : -1
+  for (let i = limit; i < longer.length; i += 1) {
+    const token = longer[i]
+    if (typeof token === 'number') {
+      if (token !== 0) return sign
+    } else {
+      return -sign
+    }
+  }
+  return 0
+}
+
 const COMPARATOR_RE = /^(>=|<=|==|!=|~>|~|\^|>|<|=)?\s*(.+?)\s*$/
 
 /**
@@ -52,7 +91,21 @@ export function parseConstraint(requirement) {
   if (parts.length === 1 && /\s+(?=[<>=~^])/.test(parts[0])) {
     parts = parts[0].split(/\s+(?=[<>=~^])/).map((part) => part.trim())
   }
-  const result = { lower: null, upper: null, exact: null, unsupported: false }
+  const result = { lower: null, upper: null, tilde: null, exact: null, unsupported: false }
+  const pushLower = (op, version) => {
+    // Keep the strongest (highest) lower bound across the comparator list.
+    // Composite requirements such as "~> 2.2.6, >= 2.2.6.3" must resolve to
+    // 2.2.6.3, never to the weaker first bound.
+    if (!result.lower || compareVersionLike(version, result.lower.version) > 0) {
+      result.lower = { op, version }
+    }
+  }
+  const pushUpper = (op, version) => {
+    // Keep the strongest (lowest) upper bound.
+    if (!result.upper || compareVersionLike(version, result.upper.version) < 0) {
+      result.upper = { op, version }
+    }
+  }
   for (const part of parts) {
     const comparator = parseComparator(part)
     if (!comparator) {
@@ -60,10 +113,13 @@ export function parseConstraint(requirement) {
       continue
     }
     const { op, version } = comparator
-    if (op === '>=' || op === '~>' || op === '~' || op === '^' || op === '>') {
-      if (!result.lower || op === '>') result.lower = { op, version }
+    if (op === '~>' || op === '~') {
+      if (!result.tilde) result.tilde = version
+      pushLower(op, version)
+    } else if (op === '>=' || op === '^' || op === '>') {
+      pushLower(op, version)
     } else if (op === '<' || op === '<=') {
-      if (!result.upper) result.upper = { op, version }
+      pushUpper(op, version)
     } else if (op === '=' || op === '==') {
       if (!result.exact) result.exact = version
     }
@@ -89,6 +145,7 @@ export function rangesFromPatchedRequirements(requirements, rangeType = 'SEMVER'
     if (!constraint) continue
     let fixed
     let lastAffected
+    let branchStart
     if (constraint.lower) {
       if (constraint.lower.op === '>') {
         // "> 1.2.3" means 1.2.3 itself is not patched -> affected up to it.
@@ -96,12 +153,22 @@ export function rangesFromPatchedRequirements(requirements, rangeType = 'SEMVER'
       } else {
         fixed = constraint.lower.version
       }
+      // "~> 2.2.6, >= 2.2.6.3" pins the fix to the 2.2.6 release branch:
+      // versions outside that branch are covered by their own patched entry.
+      if (
+        constraint.tilde &&
+        fixed &&
+        constraint.tilde !== fixed &&
+        fixed.startsWith(`${constraint.tilde}.`)
+      ) {
+        branchStart = constraint.tilde
+      }
     } else if (constraint.exact) {
       // Only the exact version is patched; approximate affected as < exact.
       fixed = constraint.exact
     }
     if (!fixed && !lastAffected) continue
-    const events = [{ introduced: '0' }]
+    const events = [{ introduced: branchStart ?? '0' }]
     if (fixed) events.push({ fixed })
     else events.push({ last_affected: lastAffected })
     const range = { type: rangeType, events }

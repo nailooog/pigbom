@@ -304,3 +304,24 @@ setup(
     expect(byName.get('pytest')?.dev).toBe(true)
   })
 })
+
+describe('requirements.txt malformed input', () => {
+  it('rejects merge-damaged requirement lines instead of inventing packages', () => {
+    const parsed = parseRequirementsText(
+      ['reque><<>>==NOTAVERSION', 'bad >=> 1.0', 'Django (>=3.2,<4.0)', 'requests==2.31.0'].join('\n'),
+    )
+    expect(parsed.requirements.map((entry) => entry.name)).toEqual(['Django', 'requests'])
+  })
+
+  it('keeps normal specifier syntax (extras, markers, hashes, direct URLs)', () => {
+    const parsed = parseRequirementsText(
+      [
+        'uvicorn[standard]>=0.20,<1.0 ; python_version >= "3.9"',
+        'pkg===1.0.0 --hash=sha256:abc123',
+        'demo @ https://example.test/demo-1.0.whl',
+      ].join('\n'),
+    )
+    expect(parsed.requirements.map((entry) => entry.name)).toEqual(['uvicorn', 'pkg', 'demo'])
+    expect(parsed.requirements[0]?.extras).toEqual(['standard'])
+  })
+})

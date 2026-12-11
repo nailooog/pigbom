@@ -16,7 +16,7 @@
 import type { BomComponent, Ecosystem } from '@/types/bom'
 import type { Severity, VulnAffected, VulnMatch, VulnRecord } from '@/types/vuln'
 import { normalizeEcosystemString, normalizePackageName } from './bucket'
-import { minVersion, versionInAffected } from '@/core/version'
+import { minVersion, nearestSafeFix, versionInAffected } from '@/core/version'
 import { maxSeverity, normalizeSeverity, compareSeverity } from './severity'
 
 /** True when the advisory has been withdrawn and must be ignored. */
@@ -100,20 +100,24 @@ export function matchComponent(
     if (isWithdrawn(record)) continue
     const affectedEntries = Array.isArray(record.affected) ? record.affected : []
     const matchedEntries: VulnAffected[] = []
-    const fixes: Array<string | undefined> = []
+    const packageEntries: VulnAffected[] = []
     for (const entry of affectedEntries) {
       const entryEcosystem = affectedEcosystem(entry)
       if (entryEcosystem !== ecosystem) continue
       if (affectedPackageName(entry) !== normalizedName) continue
+      packageEntries.push(entry)
       const result = versionInAffected(ecosystem, version, entry)
       if (!result.affected) continue
       matchedEntries.push(entry)
-      if (result.fixedVersion) fixes.push(result.fixedVersion)
     }
     if (matchedEntries.length === 0) continue
 
     seen.add(record.id)
-    const fixedVersion = minVersion(ecosystem, fixes)
+    // The earliest fix is not always a *safe* upgrade target: OSV ranges for
+    // one package are a union, and a candidate can still be affected by another
+    // range of the same record (e.g. RustSec/OSV merges of "time").  Report the
+    // nearest candidate that is no longer affected at all.
+    const fixedVersion = nearestSafeFix(ecosystem, version, packageEntries)
     const severity = effectiveSeverity(record, matchedEntries)
     const match: VulnMatch = {
       ref: component.ref,

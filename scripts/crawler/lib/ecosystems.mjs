@@ -63,7 +63,14 @@ export function mapOsvEcosystem(osvName) {
   return normalized && normalized !== 'other' ? normalized : undefined
 }
 
-/** OSV ecosystem archives that the primary source downloads. */
+/**
+ * OSV ecosystem archives that the primary source downloads.
+ *
+ * Only ecosystems whose bulk archive exists in the public OSV storage bucket are
+ * listed.  Verified 2026-12-11: CocoaPods, ConanCenter, LuaRocks, Vcpkg and
+ * Conda have no `all.zip` (HTTP 404) — those ecosystems are inventory-only in
+ * Pig BOM, see docs/vulnerability-data.md.
+ */
 export const OSV_ARCHIVE_ECOSYSTEMS = {
   npm: 'https://osv-vulnerabilities.storage.googleapis.com/npm/all.zip',
   pypi: 'https://osv-vulnerabilities.storage.googleapis.com/PyPI/all.zip',
@@ -76,14 +83,11 @@ export const OSV_ARCHIVE_ECOSYSTEMS = {
   pub: 'https://osv-vulnerabilities.storage.googleapis.com/Pub/all.zip',
   hex: 'https://osv-vulnerabilities.storage.googleapis.com/Hex/all.zip',
   swift: 'https://osv-vulnerabilities.storage.googleapis.com/SwiftURL/all.zip',
-  cocoapods: 'https://osv-vulnerabilities.storage.googleapis.com/CocoaPods/all.zip',
-  conan: 'https://osv-vulnerabilities.storage.googleapis.com/ConanCenter/all.zip',
   cran: 'https://osv-vulnerabilities.storage.googleapis.com/CRAN/all.zip',
   hackage: 'https://osv-vulnerabilities.storage.googleapis.com/Hackage/all.zip',
-  luarocks: 'https://osv-vulnerabilities.storage.googleapis.com/LuaRocks/all.zip',
 }
 
-/** OSV API ecosystem name per Pig BOM ecosystem. */
+/** OSV API ecosystem name per Pig BOM ecosystem (only API-valid ecosystems). */
 export const OSV_API_ECOSYSTEM = {
   npm: 'npm',
   pypi: 'PyPI',
@@ -96,12 +100,20 @@ export const OSV_API_ECOSYSTEM = {
   pub: 'Pub',
   hex: 'Hex',
   swift: 'SwiftURL',
-  cocoapods: 'CocoaPods',
-  conan: 'ConanCenter',
   cran: 'CRAN',
   hackage: 'Hackage',
-  luarocks: 'LuaRocks',
 }
+
+/** Ecosystems with real OSV vulnerability data (bulk archives + API). */
+export const OSV_BACKED_ECOSYSTEMS = Object.keys(OSV_ARCHIVE_ECOSYSTEMS)
+
+/**
+ * Ecosystems the scanner can inventory but that have no vulnerability feed.
+ * Matching is silently empty for them (documented limitation).
+ */
+export const INVENTORY_ONLY_ECOSYSTEMS = SUPPORTED_ECOSYSTEMS.filter(
+  (ecosystem) => !OSV_BACKED_ECOSYSTEMS.includes(ecosystem) && ecosystem !== 'other',
+)
 
 /* -------------------------------------------------------------------------- */
 /* Curated seed package list                                                  */
@@ -560,11 +572,8 @@ export const SEED_PACKAGES = {
   pub: ['http', 'dio', 'path', 'provider', 'sqflite', 'url_launcher', 'shared_preferences', 'intl', 'collection', 'crypto'],
   hex: ['plug', 'phoenix', 'ecto', 'jason', 'poison', 'decimal', 'cowboy', 'ranch', 'plug_cowboy'],
   swift: ['github.com/apple/swift-nio', 'github.com/vapor/vapor', 'github.com/Alamofire/Alamofire'],
-  cocoapods: ['AFNetworking', 'Alamofire', 'SDWebImage', 'Firebase/Messaging', 'Realm'],
-  conan: ['openssl', 'zlib', 'boost', 'libcurl', 'libpng'],
   cran: ['dplyr', 'ggplot2', 'shiny', 'Rcpp', 'rlang'],
   hackage: ['aeson', 'http-client', 'text', 'bytestring', 'network'],
-  luarocks: ['lua-cjson', 'luasocket', 'lpeg'],
 }
 
 const seedLookup = new Map()

@@ -81,6 +81,10 @@ displayed in the UI, the vulnerability lookup key and the CycloneDX/SPDX identif
 
 ### 3. Vulnerability engine (`src/vuln/`)
 
+- **Coverage** — vulnerability matching covers the 13 ecosystems with OSV-backed
+  advisory data (npm, PyPI, Go, Cargo, Maven, NuGet, RubyGems, Composer, Pub, Hex,
+  Swift, CRAN, Hackage) plus NVD enrichment; CocoaPods, Conan, LuaRocks, vcpkg and
+  conda are inventory-only and documented as such.
 - **Version order** — ecosystem-specific comparators: semver (npm, Cargo, Go, Dart, …),
   PEP 440 (PyPI), Maven ordering, RubyGems, NuGet, Composer, CocoaPods, CRAN, Hackage,
   Conan and a safe generic fallback.
@@ -130,6 +134,12 @@ The client is deliberately JavaScript-first rather than WebAssembly-first:
 WASM remains an option for future archive codecs (bzip2/zstd xz) behind the same
 worker interface.
 
+Known limitation: the final BOM assembly (dedupe, graph, stats) runs once on the
+main thread after parsing, which produces a single ~0.9 s long task for a
+25,000-component project. The UI stays responsive before and after it, but
+moving assembly into a worker is future work. The default component cap is
+50,000.
+
 Measured on the reference build (desktop Chromium, cold cache):
 
 | Scenario | Result |
@@ -138,8 +148,10 @@ Measured on the reference build (desktop Chromium, cold cache):
 | Synthetic 5,000-component `package-lock.json` | ~0.7 s end-to-end (engine benchmark) |
 | Synthetic 20,000-component lockfile | ~1.9 s, bounded memory |
 | 50,000 components with the default cap | ~4.3 s, capped and memory-bounded |
+| 25,000-component workspace, table view | ~0.2–0.4 s to switch, ~20–24 rows rendered, bounded scroll container |
+| 25,000-component workspace, tree view after Expand all | ~0.5 s, ~22 rendered rows, no scroll jank |
 | Initial production JS payload | ~110 KB gzip app + ~79 KB gzip React; parser/worker chunks load only when a scan starts |
-| Committed seed vulnerability database | ~5.9 MiB, 448 shards, 3,530 advisories, 12 ecosystems |
+| Committed seed vulnerability database | ~5.3 MiB, 448 shards, 3,530 advisories, 12 ecosystems in the seed (13 OSV-backed ecosystems in the full database) |
 
 ## Security and privacy
 

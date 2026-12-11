@@ -77,7 +77,7 @@ export function Drawer({ open, onClose, ariaLabel, children, testId, className }
   return createPortal(
     <div className="overlay">
       <div className="overlay__backdrop" onMouseDown={onClose} aria-hidden="true" />
-      <aside
+      <div
         ref={panelRef}
         role="dialog"
         aria-modal="true"
@@ -90,7 +90,7 @@ export function Drawer({ open, onClose, ariaLabel, children, testId, className }
           <CloseIcon size={16} />
         </button>
         {children}
-      </aside>
+      </div>
     </div>,
     document.body,
   )

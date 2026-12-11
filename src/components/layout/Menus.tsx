@@ -24,7 +24,7 @@ export function LanguageMenu({ locales, locale, setLocale, compact = false }: La
         <button
           type="button"
           className={cx('lang-btn', compact && 'lang-btn--compact')}
-          aria-label={t('a11y.language')}
+          aria-label={`${t('a11y.language')} ${shortCode}`}
           title={t('a11y.language')}
           aria-expanded={open}
           aria-controls={controls}

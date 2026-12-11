@@ -11,6 +11,24 @@
   padding-block: 22px 26px;
 }
 
+.app[data-layout='workspace'] .workspace {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.app[data-layout='workspace'] .workspace-panel {
+  flex: 1 1 0%;
+  min-height: 300px;
+}
+
+/* Fixed workspace chrome must never be squeezed by the bounded flex column. */
+.app[data-layout='workspace'] .workspace-header,
+.app[data-layout='workspace'] .summary-bar,
+.app[data-layout='workspace'] .scan-warnings {
+  flex: none;
+}
+
 .workspace-header {
   display: flex;
   align-items: flex-end;
@@ -61,6 +79,90 @@
   align-items: center;
   gap: 8px;
   flex: none;
+}
+
+/* ------------------------------------------------------------------------- *
+ * Scan warnings strip
+ * ------------------------------------------------------------------------- */
+
+.scan-warnings {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 9px 12px;
+  border: 1px solid color-mix(in srgb, var(--sev-medium) 30%, var(--border));
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--sev-medium) 5%, var(--surface));
+}
+
+.scan-warnings__icon {
+  display: grid;
+  place-items: center;
+  margin-top: 4px;
+  color: var(--sev-medium);
+  flex: none;
+}
+
+.scan-warnings__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.scan-warnings__toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 2px 0;
+  border: none;
+  background: none;
+  color: var(--ink-2);
+  text-align: start;
+  cursor: pointer;
+}
+
+.scan-warnings__title {
+  font-size: var(--text-sm);
+  font-weight: 560;
+  color: var(--ink);
+}
+
+.scan-warnings__hint {
+  font-size: var(--text-xs);
+  color: var(--ink-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.scan-warnings__chevron {
+  margin-inline-start: auto;
+  flex: none;
+  color: var(--ink-4);
+  transition: transform var(--transition);
+}
+
+.scan-warnings__toggle[aria-expanded='true'] .scan-warnings__chevron {
+  transform: rotate(90deg);
+}
+
+[dir='rtl'] .scan-warnings__toggle[aria-expanded='true'] .scan-warnings__chevron {
+  transform: rotate(-90deg);
+}
+
+.scan-warnings__list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  max-height: 148px;
+  margin-top: 7px;
+  overflow-y: auto;
+  font-size: 11px;
+  color: var(--ink-3);
+}
+
+.scan-warnings__list li {
+  overflow-wrap: anywhere;
 }
 
 /* ------------------------------------------------------------------------- *
@@ -636,7 +738,7 @@
   min-height: 100%;
 }
 
-.comp-head,
+.comp-head__row,
 .comp-row {
   display: grid;
   grid-template-columns:
@@ -654,6 +756,10 @@
   border-bottom: 1px solid var(--border-subtle);
   background: color-mix(in srgb, var(--surface) 94%, var(--surface-2));
   backdrop-filter: blur(6px);
+}
+
+.comp-head__row {
+  height: 100%;
 }
 
 .comp-head__cell {
@@ -727,8 +833,17 @@
 }
 
 .cell-version .mono {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 11px;
   color: var(--ink-3);
+}
+
+.cell > * {
+  min-width: 0;
 }
 
 .cell-licenses {
@@ -874,7 +989,7 @@
 }
 
 @media (max-width: 1180px) {
-  .comp-head,
+  .comp-head__row,
   .comp-row {
     grid-template-columns: minmax(180px, 1.5fr) 96px 82px 68px 74px minmax(92px, 1fr) 120px;
   }
@@ -885,7 +1000,7 @@
 }
 
 @media (max-width: 980px) {
-  .comp-head,
+  .comp-head__row,
   .comp-row {
     grid-template-columns: minmax(170px, 1.5fr) 92px 78px 66px 72px 118px;
   }
@@ -1102,13 +1217,12 @@
 .vuln-row {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
+  gap: 10px;
   margin: 0 10px;
   padding: 11px 12px;
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius);
   background: var(--surface);
-  cursor: pointer;
   transition: border-color var(--transition), background-color var(--transition);
 }
 
@@ -1117,8 +1231,15 @@
   background: var(--surface-2);
 }
 
-.vuln-row:focus-visible {
-  outline-offset: -2px;
+.vuln-row__main {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  outline-offset: 2px;
 }
 
 .vuln-row__expand {
@@ -1152,7 +1273,7 @@
   transform: rotate(-90deg);
 }
 
-.vuln-row > .sev-pill {
+.vuln-row__main > .sev-pill {
   flex: none;
   margin-top: 2px;
 }
@@ -1229,13 +1350,13 @@
 }
 
 .vuln-row:hover .vuln-row__open,
-.vuln-row:focus-visible .vuln-row__open {
+.vuln-row__main:focus-visible .vuln-row__open {
   opacity: 1;
   transform: translateX(2px);
 }
 
 [dir='rtl'] .vuln-row:hover .vuln-row__open,
-[dir='rtl'] .vuln-row:focus-visible .vuln-row__open {
+[dir='rtl'] .vuln-row__main:focus-visible .vuln-row__open {
   transform: scaleX(-1) translateX(2px);
 }
 
@@ -2384,5 +2505,40 @@
 
   .sources__loading .sources__stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+
+/* ------------------------------------------------------------------------- *
+ * Bounded workspace layout: small screens
+ * Keep the page scroll and give the virtualized panel its own fixed height so
+ * the scroll container stays bounded on phones as well.
+ * ------------------------------------------------------------------------- */
+
+@media (max-width: 760px) {
+  .app[data-layout='workspace'] {
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+
+  .app[data-layout='workspace'] .app-main {
+    flex: 1 1 auto;
+    overflow: visible;
+  }
+
+  .app[data-layout='workspace'] .workspace {
+    flex: 1 1 auto;
+    overflow: visible;
+  }
+
+  .app[data-layout='workspace'] .workspace-panel {
+    flex: none;
+    height: 62dvh;
+    min-height: 340px;
+  }
+
+  .scan-warnings__hint {
+    display: none;
   }
 }

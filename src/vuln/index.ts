@@ -57,6 +57,7 @@ import {
   setMemoryShard,
 } from './cache'
 import { matchComponent, mergeMatch, sortMatches } from './match'
+import { CLIENT_VERSION, compareClientVersions, isClientVersionCompatible } from './version'
 
 export { compareVersions, versionAffected, versionsEqual } from '@/core/version'
 export type { VersionAffectedResult } from '@/core/version'
@@ -73,6 +74,7 @@ export {
   packageFullName,
 } from './bucket'
 export { resolveDataUrl } from './url'
+export { CLIENT_VERSION, compareClientVersions, isClientVersionCompatible } from './version'
 
 /** Default number of parallel shard downloads. */
 export const DEFAULT_CONCURRENCY = 6
@@ -85,6 +87,8 @@ export const WARN_DB_OFFLINE_CACHED = 'VULN_DB_OFFLINE_CACHED'
 export const WARN_SHARDS_UNAVAILABLE = 'VULN_SHARDS_UNAVAILABLE'
 /** Warning code: shard files referenced by meta.json are missing. */
 export const WARN_SHARDS_MISSING = 'VULN_SHARDS_MISSING'
+/** Warning code: the database requires a newer client than this build. */
+export const WARN_DB_TOO_NEW = 'VULN_DB_TOO_NEW'
 
 import { resolveDataUrl } from './url'
 
@@ -112,13 +116,25 @@ export function isVulnDbMeta(value: unknown): value is VulnDbMeta {
   return true
 }
 
-/** Validate a shard document; malformed data is ignored instead of crashing. */
-export function isVulnShard(value: unknown, ecosystem: Ecosystem, bucket: number): value is VulnShard {
+/**
+ * Validate a shard document; malformed data is ignored instead of crashing.
+ *
+ * When `expectedGeneratedAt` is provided, a shard from another database
+ * generation is rejected as well (stale network/CDN caches and IndexedDB
+ * entries must never be mixed into the current database).
+ */
+export function isVulnShard(
+  value: unknown,
+  ecosystem: Ecosystem,
+  bucket: number,
+  expectedGeneratedAt?: string,
+): value is VulnShard {
   if (!isObject(value)) return false
   if (value.schema !== 1) return false
   if (value.ecosystem !== ecosystem) return false
   if (value.bucket !== bucket) return false
   if (typeof value.generatedAt !== 'string') return false
+  if (expectedGeneratedAt && value.generatedAt !== expectedGeneratedAt) return false
   return isObject(value.packages)
 }
 
@@ -242,6 +258,7 @@ function emptyResult(
 export async function loadVulnMeta(dataUrl?: string, signal?: AbortSignal): Promise<VulnDbMeta | null> {
   const baseUrl = resolveDataUrl(dataUrl)
   const result = await loadMeta(baseUrl, signal)
+  if (result.meta && !isClientVersionCompatible(result.meta.minClientVersion)) return null
   return result.meta
 }
 
@@ -315,6 +332,14 @@ export async function queryVulnerabilities(
     )
     return emptyResult(startedAt, null, warnings, onProgress)
   }
+  // Forward compatibility: a database declaring a newer minClientVersion must
+  // not be interpreted by an older client (schemas/generations may differ).
+  if (!isClientVersionCompatible(meta.minClientVersion)) {
+    warnings.push(
+      `${WARN_DB_TOO_NEW}: The vulnerability database requires Pig BOM ${meta.minClientVersion} or newer, but this client is ${CLIENT_VERSION}. Reload the app to get the matching version; results may be incomplete.`,
+    )
+    return emptyResult(startedAt, meta, warnings, onProgress)
+  }
   if (metaResult.source === 'cache') {
     warnings.push(
       `${WARN_DB_OFFLINE_CACHED}: The vulnerability database could not be refreshed from the network; using cached data from ${meta.generatedAt}. Results may be outdated.`,
@@ -380,12 +405,12 @@ export async function queryVulnerabilities(
     let shard: VulnShard | null = null
 
     const memory = getMemoryShard(ecosystem, bucket, meta.generatedAt)
-    if (memory) {
+    if (memory && isVulnShard(memory.shard, ecosystem, bucket, meta.generatedAt)) {
       shard = memory.shard
       cacheHits += 1
     } else {
       const cached = await idbGetShard(ecosystem, bucket, meta.generatedAt)
-      if (cached) {
+      if (cached && isVulnShard(cached.shard, ecosystem, bucket, meta.generatedAt)) {
         shard = cached.shard
         cacheHits += 1
         setMemoryShard(ecosystem, bucket, cached)
@@ -401,7 +426,7 @@ export async function queryVulnerabilities(
       })
       if (response.ok) {
         fetchedShards += 1
-        if (isVulnShard(response.data, ecosystem, bucket)) {
+        if (isVulnShard(response.data, ecosystem, bucket, meta.generatedAt)) {
           shard = response.data
           const entry = { generatedAt: meta.generatedAt, shard }
           setMemoryShard(ecosystem, bucket, entry)

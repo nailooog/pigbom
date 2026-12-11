@@ -36,6 +36,26 @@ function isFiniteNumber(value) {
   return typeof value === 'number' && Number.isFinite(value)
 }
 
+/** Compare two dotted numeric versions (loose semver; missing parts = 0). */
+export function compareSemverLoose(a, b) {
+  const parse = (value) =>
+    String(value ?? '')
+      .trim()
+      .replace(/^v/i, '')
+      .split(/[.+-]/)
+      .map((part) => Number.parseInt(part, 10))
+      .filter((part) => Number.isFinite(part))
+  const left = parse(a)
+  const right = parse(b)
+  const limit = Math.max(left.length, right.length)
+  for (let i = 0; i < limit; i += 1) {
+    const l = left[i] ?? 0
+    const r = right[i] ?? 0
+    if (l !== r) return l < r ? -1 : 1
+  }
+  return 0
+}
+
 /** Validate one `VulnRecord`. */
 export function validateRecord(record, path = 'record', errors = []) {
   if (!isObject(record)) {
@@ -176,8 +196,10 @@ export function validateMeta(meta, { requireSources = true, maxBytes } = {}) {
     }
   }
   if (!isFiniteNumber(meta.totalRecords) || meta.totalRecords < 0) errors.push('meta.totalRecords: invalid')
-  if (meta.minClientVersion !== undefined && typeof meta.minClientVersion !== 'string') {
-    errors.push('meta.minClientVersion: invalid')
+  if (meta.minClientVersion !== undefined) {
+    if (typeof meta.minClientVersion !== 'string' || !/^\d+(?:\.\d+)*(?:[-+][0-9A-Za-z.-]+)?$/.test(meta.minClientVersion.trim())) {
+      errors.push('meta.minClientVersion: invalid version string')
+    }
   }
   if (maxBytes && Buffer.byteLength(JSON.stringify(meta)) > maxBytes) errors.push(`meta: larger than ${maxBytes} bytes`)
   return errors

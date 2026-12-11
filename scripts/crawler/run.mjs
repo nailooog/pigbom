@@ -32,6 +32,47 @@ import { DEFAULT_SOURCE_IDS, SEED_SOURCE_IDS, SOURCE_MODULES } from './sources/i
 
 const HOUR_MS = 60 * 60 * 1000
 
+/** CLI usage shown by `--help` (and when the CLI is invoked with no arguments). */
+export const USAGE = `Pig BOM vulnerability data crawler
+
+Usage:
+  node scripts/crawler/run.mjs [options]
+
+Modes (pick one):
+  --full                      Full crawl of every source and ecosystem (network heavy)
+  --incremental               Incremental crawl (default; cheap for NVD, OSV archives are still fetched)
+  --seed                      Crawl the curated seed package list (no NVD, OSV REST API)
+
+Scope (recommended for development runs so nothing huge is downloaded by accident):
+  --sources <a,b,...>         osv,nvd,rustsec,govulndb,pypa,rubysec,php
+  --ecosystems <a,b,...>      e.g. npm,pypi,gem (default: all OSV-backed ecosystems)
+  --max-records <n>           Stop each source after n raw records
+
+Other options:
+  --out <dir>                 Output directory (default: .crawl-output)
+  --cache-max-age <hours>     HTTP cache TTL in hours
+  --osv-mode <bulk|api>       OSV ingestion mode (default: bulk, or api in seed mode)
+  --osv-api-strategy <query|batch>
+  --nvd-window-days <n>       NVD lastModified window (default: 7)
+  --nvd-max-pages <n>         Max pages per NVD interval (default: 5)
+  --nvd-time-budget <min>     Abort NVD paging after this many minutes (default: 15)
+  --strict                    Fail on any source failure or OSV bulk->API fallback
+  --log-level <debug|info|warn|error>
+  --help                      Show this help and exit
+
+Examples:
+  node scripts/crawler/run.mjs --full --strict
+  node scripts/crawler/run.mjs --ecosystems npm --max-records 500
+  node scripts/crawler/run.mjs --seed
+`;
+
+/** Raise a CLI usage error for unknown flags. */
+function usageError(message) {
+  const error = new Error(`${message}\n\n${USAGE}`)
+  error.usage = true
+  return error
+}
+
 /** Default output directory for a crawl. */
 export function defaultOutputDir(seed) {
   return seed ? path.join(DEFAULT_CRAWL_OUTPUT_DIR, 'seed') : DEFAULT_CRAWL_OUTPUT_DIR
@@ -59,12 +100,15 @@ export function parseArgs(argv) {
     cacheMaxAgeMs: null,
     osvMode: null,
     osvApiStrategy: null,
-    nvdWindowDays: 14,
-    nvdMaxPages: 3,
+    nvdWindowDays: 7,
+    nvdMaxPages: 5,
+    nvdTimeBudgetMs: 15 * 60 * 1000,
     nvdFull: false,
     logLevel: 'info',
     strict: false,
     failFast: false,
+    help: false,
+    unknownFlags: [],
   }
   for (const raw of argv) {
     if (!raw.startsWith('--')) continue
@@ -117,6 +161,9 @@ export function parseArgs(argv) {
       case 'nvd-max-pages':
         options.nvdMaxPages = Number.parseInt(nextValue() ?? '', 10) || 3
         break
+      case 'nvd-time-budget':
+        options.nvdTimeBudgetMs = (Number.parseFloat(nextValue() ?? '') || 15) * 60 * 1000
+        break
       case 'log-level':
         options.logLevel = nextValue() ?? 'info'
         break
@@ -126,10 +173,16 @@ export function parseArgs(argv) {
       case 'fail-fast':
         options.failFast = true
         break
+      case 'help':
+      case 'h':
+        options.help = true
+        break
       default:
+        options.unknownFlags.push(flag)
         break
     }
   }
+  if (options.unknownFlags.length > 0) throw usageError(`unknown option(s): ${options.unknownFlags.map((flag) => `--${flag}`).join(', ')}`)
   return options
 }
 
@@ -155,10 +208,12 @@ export function pruneSeedRecord(record) {
   if (pruned.references) pruned.references = pruned.references.slice(0, 5)
   if (pruned.aliases) pruned.aliases = pruned.aliases.slice(0, 10)
   delete pruned.database_specific
+  // Range completeness is never traded away: keep every merged branch range
+  // (F-01 regression guard); only cap pathological event lists.
   pruned.affected = (record.affected ?? []).map((entry) => ({
     ...entry,
     ...(entry.ranges
-      ? { ranges: entry.ranges.slice(0, 6).map((range) => ({ ...range, events: range.events.slice(0, 40) })) }
+      ? { ranges: entry.ranges.slice(0, 32).map((range) => ({ ...range, events: range.events.slice(0, 60) })) }
       : {}),
     ...(entry.versions ? { versions: entry.versions.slice(0, 100) } : {}),
   }))
@@ -209,6 +264,7 @@ export async function runCrawler(options = {}) {
     let malwareSkipped = 0
     let failed = false
     let errorMessage
+    const fallbacks = []
     const ctx = {
       seed,
       ecosystems,
@@ -217,6 +273,7 @@ export async function runCrawler(options = {}) {
       signal: options.signal,
       log,
       emitted: 0,
+      fallbacks,
       options: {
         osvMode: options.osvMode ?? (seed ? 'api' : 'bulk'),
         osvApiStrategy: options.osvApiStrategy ?? (seed ? 'query' : 'batch'),
@@ -224,6 +281,7 @@ export async function runCrawler(options = {}) {
         nvdMaxPages: options.nvdMaxPages,
         nvdFull: options.nvdFull === true,
         nvdApiKey: process.env.NVD_API_KEY ?? '',
+        nvdTimeBudgetMs: options.nvdTimeBudgetMs,
       },
     }
     try {
@@ -276,6 +334,8 @@ export async function runCrawler(options = {}) {
       dropped,
       malwareSkipped,
       failed,
+      fallbacks: fallbacks.length,
+      fallbackDetails: fallbacks.slice(0, 20),
       ...(errorMessage ? { error: errorMessage.slice(0, 500) } : {}),
       bytes,
       durationMs,
@@ -287,6 +347,7 @@ export async function runCrawler(options = {}) {
       raw,
       dropped,
       malwareSkipped,
+      fallbacks: fallbacks.length,
       bytes: formatBytes(bytes),
       durationMs: formatDuration(durationMs),
       failed,
@@ -302,6 +363,12 @@ export async function runCrawler(options = {}) {
       throw error
     }
   }
+
+  const failedSources = sourceStats.filter((stat) => stat.failed)
+  const fallbacks = sourceStats.flatMap((stat) =>
+    (stat.fallbackDetails ?? []).map((fallback) => ({ ...fallback, source: stat.id })),
+  )
+  const degraded = fallbacks.length > 0
 
   // Merge: read source files in priority order (sources.json order irrelevant,
   // merge priority comes from the record.sources field).
@@ -331,7 +398,7 @@ export async function runCrawler(options = {}) {
     seed,
     mode: options.mode ?? (seed ? 'seed' : 'incremental'),
     sources: sourcesMeta,
-    failedSources: sourceStats.filter((stat) => stat.failed).map((stat) => ({ id: stat.id, error: stat.error })),
+    failedSources: failedSources.map((stat) => ({ id: stat.id, error: stat.error })),
   }
   await writeFile(sourcesFile, JSON.stringify(sourcesJson, null, 2))
 
@@ -355,9 +422,13 @@ export async function runCrawler(options = {}) {
       raw: stat.raw,
       dropped: stat.dropped,
       failed: stat.failed,
+      fallbacks: stat.fallbacks ?? 0,
       bytes: stat.bytes,
       durationMs: stat.durationMs,
     })),
+    failedSources: failedSources.map((stat) => ({ id: stat.id, error: stat.error })),
+    fallbacks,
+    degraded,
     sourcesMeta,
     rawRecords: allRecords.length,
     mergedRecords: merged.length,
@@ -376,11 +447,18 @@ export async function runCrawler(options = {}) {
     durationMs: formatDuration(Date.now() - startedAt),
   })
 
-  const anyFailed = sourceStats.some((stat) => stat.failed)
-  if (options.strict && anyFailed) {
-    const error = new Error('one or more crawler sources failed (--strict)')
-    error.sourceStats = sourceStats
-    throw error
+  if (options.strict) {
+    const problems = []
+    for (const stat of failedSources) problems.push(`source ${stat.id} failed: ${stat.error ?? 'unknown error'}`)
+    for (const fallback of fallbacks) {
+      problems.push(`source ${fallback.source} fell back to the curated package list for ${fallback.ecosystem ?? '?'} (${fallback.reason ?? 'unknown reason'})`)
+    }
+    if (problems.length > 0) {
+      const error = new Error(`--strict: refusing to publish a degraded crawl (${problems.length} problem(s)):\n  ${problems.join('\n  ')}`)
+      error.sourceStats = sourceStats
+      error.problems = problems
+      throw error
+    }
   }
 
   return {
@@ -395,8 +473,23 @@ export async function runCrawler(options = {}) {
 }
 
 /** CLI entry point. */
-async function main() {
-  const options = parseArgs(process.argv.slice(2))
+export async function main(argv = process.argv.slice(2)) {
+  let options
+  try {
+    options = parseArgs(argv)
+  } catch (error) {
+    process.stderr.write(`${error.message}\n`)
+    process.exitCode = 1
+    return
+  }
+  if (options.help || argv.length === 0) {
+    process.stdout.write(`${USAGE}\n`)
+    if (argv.length === 0) {
+      process.stdout.write('Refusing to start a crawl without arguments (this could download hundreds of MB).\n')
+      process.stdout.write('Use --help to see scope options, or pass --full/--seed/--sources explicitly.\n')
+    }
+    return
+  }
   setLogLevel(options.logLevel)
   try {
     const result = await runCrawler(options)

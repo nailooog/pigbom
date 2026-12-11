@@ -122,26 +122,40 @@ class WorkerParserPool implements ParserPool {
       target.payloads.push(file)
     })
     const merged: ParseTaskResult[] = new Array(files.length)
-    await Promise.all(
-      groups
-        .filter((group) => group.payloads.length > 0)
-        .map(async (group) => {
-          const id = this.nextRequestId
-          this.nextRequestId += 1
-          const request: WorkerRequest = { type: 'parse', id, files: group.payloads }
-          const transfer = collectTransfers(group.payloads)
-          const promise = new Promise<ParseTaskResult[]>((resolve, reject) => {
-            group.slot.pending.set(id, { resolve, reject })
-          })
-          group.slot.worker.postMessage(request, transfer)
-          const results = await promise
-          group.indexes.forEach((fileIndex, position) => {
-            const file = files[fileIndex] as ParseTaskPayload
-            const result = results[position]
-            merged[fileIndex] = result ?? { path: file.path, error: 'parser worker returned no result' }
-          })
-        }),
-    )
+    // Aborting must reject in-flight worker requests immediately instead of
+    // waiting for the current parse batch to finish; the caller disposes the
+    // pool and terminates the workers right after.
+    const abortPending = () => {
+      for (const slot of this.slots) {
+        for (const pending of slot.pending.values()) pending.reject(new Error('Scan cancelled'))
+        slot.pending.clear()
+      }
+    }
+    if (signal) signal.addEventListener('abort', abortPending, { once: true })
+    try {
+      await Promise.all(
+        groups
+          .filter((group) => group.payloads.length > 0)
+          .map(async (group) => {
+            const id = this.nextRequestId
+            this.nextRequestId += 1
+            const request: WorkerRequest = { type: 'parse', id, files: group.payloads }
+            const transfer = collectTransfers(group.payloads)
+            const promise = new Promise<ParseTaskResult[]>((resolve, reject) => {
+              group.slot.pending.set(id, { resolve, reject })
+            })
+            group.slot.worker.postMessage(request, transfer)
+            const results = await promise
+            group.indexes.forEach((fileIndex, position) => {
+              const file = files[fileIndex] as ParseTaskPayload
+              const result = results[position]
+              merged[fileIndex] = result ?? { path: file.path, error: 'parser worker returned no result' }
+            })
+          }),
+      )
+    } finally {
+      if (signal) signal.removeEventListener('abort', abortPending)
+    }
     return merged
   }
 

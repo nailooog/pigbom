@@ -23,7 +23,7 @@ export const info = {
   id: 'rubysec',
   name: 'RubySec Advisory Database',
   url: 'https://github.com/rubysec/ruby-advisory-db',
-  license: 'CC0-1.0 (per advisory)',
+  license: 'Public domain dedication with OSVDB carve-out',
 }
 
 const TARBALL = 'https://codeload.github.com/rubysec/ruby-advisory-db/tar.gz/refs/heads/master'

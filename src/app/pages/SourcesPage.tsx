@@ -3,6 +3,7 @@ import { useI18n } from '@/i18n'
 import { EcosystemIcon } from '@/icons'
 import { useAppStore } from '@/state/app-store'
 import { ecosystemLabel } from '@/utils/ecosystems'
+import { safeHttpUrl } from '@/utils/url'
 import { Button, EmptyState, IconSlot, Skeleton } from '@/components/ui/primitives'
 import { DatabaseIcon, ExternalLinkIcon, RefreshIcon, ClockIcon } from '@/components/ui/icons'
 
@@ -181,20 +182,27 @@ export function SourcesPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {meta.sources.map((source) => (
+                  {meta.sources.map((source) => {
+                    const sourceUrl = safeHttpUrl(source.url)
+                    return (
                     <tr key={source.id}>
                       <td>
-                        <a className="data-link" href={source.url} target="_blank" rel="noopener noreferrer">
-                          <span>{source.name}</span>
-                          <ExternalLinkIcon size={12} />
-                          <span className="visually-hidden">{t('a11y.opensInNewTab')}</span>
-                        </a>
+                        {sourceUrl ? (
+                          <a className="data-link" href={sourceUrl} target="_blank" rel="noopener noreferrer">
+                            <span>{source.name}</span>
+                            <ExternalLinkIcon size={12} />
+                            <span className="visually-hidden">{t('a11y.opensInNewTab')}</span>
+                          </a>
+                        ) : (
+                          <span className="data-link data-link--plain">{source.name}</span>
+                        )}
                       </td>
                       <td className="muted">{source.license ?? '—'}</td>
                       <td className="muted">{source.updatedAt ? formatDate(source.updatedAt) : '—'}</td>
                       <td className="num mono">{formatNumber(source.records)}</td>
                     </tr>
-                  ))}
+                    )
+                  })}
                 </tbody>
               </table>
             </div>

@@ -34,7 +34,7 @@ export const info = {
   id: 'php',
   name: 'FriendsOfPHP Security Advisories',
   url: 'https://github.com/FriendsOfPHP/security-advisories',
-  license: 'CC0-1.0',
+  license: 'Unlicense (public domain dedication)',
 }
 
 const TARBALL = 'https://codeload.github.com/FriendsOfPHP/security-advisories/tar.gz/refs/heads/master'

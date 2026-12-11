@@ -453,10 +453,23 @@ async function readTarIntake(
   const parser = new TarParser(tarSink(budget, wrapper, state, emitProgress), MAX_CANDIDATE_BYTES)
   let prefixBuffer: Uint8Array = new Uint8Array(0)
   let validated = false
+  let streamBytes = 0
+  // The tar stream is decompressed sequentially, so its total uncompressed size
+  // must be bounded independently of the extracted-candidate budget; otherwise a
+  // tiny .tar.gz can force decompression of an arbitrarily large stream.
+  const maxStreamBytes = options.limits.maxBytes
 
   try {
     for await (const chunk of chunks) {
       if (options.signal?.aborted) throw new ScanError('cancelled', 'Scan cancelled')
+      streamBytes += chunk.length
+      if (streamBytes > maxStreamBytes) {
+        throw new ScanError(
+          'limits-exceeded',
+          `archive expands beyond the ${Math.round(maxStreamBytes / (1024 * 1024))} MiB decompression budget`,
+          { details: { streamBytes, maxStreamBytes } },
+        )
+      }
       if (!validated) {
         prefixBuffer = joinCapture([prefixBuffer, chunk])
         if (prefixBuffer.length < 512) continue

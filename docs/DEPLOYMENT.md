@@ -33,9 +33,13 @@ npm run data:seed
    fresh database as the `vuln-db` release asset, and automatically triggers a
    new deployment. Trigger it manually from the Actions tab at any time.
 
-If Pages is served from a custom domain or the repository name changes, set the
-`VITE_BASE` environment variable in the **Deploy** workflow (or in
-`.env.production`) to the deployment base path, e.g. `VITE_BASE=/`.
+If Pages is served from a custom domain or the repository is not named `pigbom`,
+add a **repository variable** (Settings → Secrets and variables → Actions →
+Variables) named `VITE_BASE` with the deployment base path, e.g. `/` for a
+custom domain or `/my-repo/` for a differently named repository. The deploy
+workflow forwards it to `npm run build`; the production default is `/pigbom/`.
+`VITE_BASE` is read from the environment during the build, so set it on the
+build command rather than in `.env.production`.
 
 ## Secrets
 

@@ -223,6 +223,13 @@ describe('scanFiles limits and cancellation', () => {
     expect(document.warnings.some((warning) => warning.includes('byte limit'))).toBe(true)
   })
 
+  it('bounds the decompressed tar.gz stream independently of extracted candidates', async () => {
+    const file = createTarGzFile({ 'package-lock.json': npmLock })
+    await expect(scanFiles([file], { maxBytes: 128, scanInstalledTrees: false })).rejects.toMatchObject({
+      code: 'limits-exceeded',
+    })
+  })
+
   it('rejects immediately when the signal is already aborted', async () => {
     const controller = new AbortController()
     controller.abort()

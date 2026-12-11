@@ -15,9 +15,9 @@ export function Footer() {
           <span className="site-footer__name">Pig BOM</span>
           <span className="site-footer__privacy">{t('footer.privacy')}</span>
         </p>
-        <nav className="site-footer__nav" aria-label={t('a11y.navigation')}>
+        <div className="site-footer__nav">
           <a href="#/sources">{t('footer.sources')}</a>
-        </nav>
+        </div>
         <p className="site-footer__db" data-testid="db-status" data-status={metaStatus}>
           {metaStatus === 'done' && syncedAt.length > 0 ? t('footer.synced', { date: syncedAt }) : null}
         </p>

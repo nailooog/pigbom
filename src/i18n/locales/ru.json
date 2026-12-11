@@ -100,6 +100,9 @@
   "scan.cancel": "Отменить сканирование",
   "scan.cancelled": "Сканирование отменено",
   "workspace.newScan": "Новое сканирование",
+  "workspace.warnings_one": "{count} предупреждение сканирования",
+  "workspace.warnings_other": "{count} предупреждения сканирования",
+  "workspace.warnings.hint": "Некоторые файлы были пропущены или усечены.",
   "workspace.export": "Экспорт",
   "workspace.meta.components_one": "{count} компонент",
   "workspace.meta.components_other": "{count} компонентов",
@@ -281,5 +284,7 @@
   "vulns.group.count_few": "{count} пакета",
   "vulns.group.count_many": "{count} пакетов",
   "export.count_few": "Будет экспортировано {count} компонента",
-  "export.count_many": "Будет экспортировано {count} компонентов"
+  "export.count_many": "Будет экспортировано {count} компонентов",
+  "workspace.warnings_few": "{count} предупреждения сканирования",
+  "workspace.warnings_many": "{count} предупреждений сканирования"
 }

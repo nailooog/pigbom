@@ -32,7 +32,7 @@ export function SummaryBar({ stats, vulnStatus, onJumpToVulnerabilities }: Summa
   const hiddenEcosystems = stats.ecosystems.length - visibleEcosystems.length
 
   return (
-    <section className="summary-bar" aria-label={t('workspace.summary.components')}>
+    <div className="summary-bar">
       <div className="summary-bar__block summary-bar__block--components">
         <p className="summary-bar__label">{t('workspace.summary.components')}</p>
         <p className="summary-bar__value">{formatNumber(stats.components)}</p>
@@ -62,7 +62,6 @@ export function SummaryBar({ stats, vulnStatus, onJumpToVulnerabilities }: Summa
         className="summary-bar__block summary-bar__block--vulns"
         onClick={onJumpToVulnerabilities}
         data-testid="vuln-summary"
-        aria-label={t('workspace.summary.view')}
       >
         <span className="summary-bar__label">{t('workspace.summary.vulnerabilities')}</span>
         {loading ? (
@@ -98,6 +97,6 @@ export function SummaryBar({ stats, vulnStatus, onJumpToVulnerabilities }: Summa
           </span>
         </span>
       </button>
-    </section>
+    </div>
   )
 }

@@ -39,6 +39,7 @@ export function parseArgs(argv) {
     fromCrawl: false,
     cacheMaxAgeHours: 24,
     logLevel: 'info',
+    help: false,
   }
   for (const raw of argv) {
     if (!raw.startsWith('--')) continue
@@ -71,6 +72,9 @@ export function parseArgs(argv) {
         break
       case 'cache-max-age':
         options.cacheMaxAgeHours = Number.parseFloat(nextValue() ?? '24') || 24
+        break
+      case 'help':
+        options.help = true
         break
       case 'log-level':
         options.logLevel = nextValue() ?? 'info'
@@ -180,6 +184,13 @@ async function directoryBytes(directory) {
 /** CLI entry point. */
 async function main() {
   const options = parseArgs(process.argv.slice(2))
+  if (options.help) {
+    process.stdout.write(
+      'Usage: node scripts/data/seed.mjs [--out public/data/vuln] [--crawl-dir .crawl-output/seed] ' +
+        '[--generated-at ISO] [--sources osv,rustsec,...] [--from-crawl] [--cache-max-age hours] [--log-level info]\n',
+    )
+    return
+  }
   setLogLevel(options.logLevel)
   try {
     const result = await buildSeed(options)

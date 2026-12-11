@@ -67,14 +67,13 @@ jobs:
       - name: Crawl advisory feeds
         env:
           NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -o pipefail
           MODE="$CRAWL_MODE"
           if [ "$MODE" = "full" ]; then
-            node scripts/crawler/run.mjs --full --log-level info | tee crawl.log
+            node scripts/crawler/run.mjs --full --strict --log-level info | tee crawl.log
           else
-            node scripts/crawler/run.mjs --incremental --log-level info | tee crawl.log
+            node scripts/crawler/run.mjs --incremental --strict --log-level info | tee crawl.log
           fi
           node -e "
             const fs = require('node:fs');
@@ -124,6 +123,37 @@ jobs:
       - name: Verify database
         run: node scripts/crawler/verify.mjs --db public/data/vuln --input .crawl-output --log-level info
 
+      - name: Download previous database metadata (regression baseline)
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/vuln-baseline"
+          gh release download vuln-db --pattern 'meta.json' --dir "$RUNNER_TEMP/vuln-baseline" --clobber \
+            || echo "::warning::No previous release metadata found; publishing without a regression baseline."
+
+      - name: Pre-publish data quality gate
+        run: |
+          set -euo pipefail
+          BASELINE=""
+          if [ -f "$RUNNER_TEMP/vuln-baseline/meta.json" ]; then
+            BASELINE="--baseline $RUNNER_TEMP/vuln-baseline/meta.json"
+          fi
+          node scripts/crawler/gate.mjs $BASELINE \
+            --current-run .crawl-output/run.json \
+            --current-meta public/data/vuln/meta.json \
+            --current-build public/data/vuln/build.json \
+            --required-sources osv,nvd,rustsec,govulndb,pypa,rubysec,php \
+            --log-level info | tee gate.log
+          node -e "
+            const fs = require('node:fs');
+            const gate = JSON.parse(fs.readFileSync('gate.log', 'utf8').trim().split('\\n').pop());
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '\\n## Pre-publish gate\\n');
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '- ok: **' + gate.ok + '**\\n');
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '- advisories: ' + gate.currentRecords + ' (previous ' + (gate.baselineRecords ?? 'n/a') + ', ratio ' + (gate.ratio ?? 'n/a') + ')\\n');
+            for (const err of gate.errors) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '- ERROR: ' + err + '\\n');
+          "
+
       - name: Package database tarball
         run: |
           set -o pipefail
@@ -145,7 +175,7 @@ jobs:
           else
             gh release create "$TAG" --title "$TITLE" --notes "$NOTES"
           fi
-          gh release upload "$TAG" vuln-db.tar.gz vuln-db.tar.gz.sha256 --clobber
+          gh release upload "$TAG" vuln-db.tar.gz vuln-db.tar.gz.sha256 public/data/vuln/meta.json public/data/vuln/build.json --clobber
 
       - name: Upload workflow artifact
         uses: actions/upload-artifact@v4

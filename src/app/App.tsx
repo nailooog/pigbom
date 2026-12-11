@@ -43,8 +43,13 @@ export function App() {
   else if (route.path === '/bom' && doc) page = <WorkspacePage />
   else page = <HomePage />
 
+  // The workspace is an app-like bounded viewport: its virtualized lists must
+  // never grow the document, otherwise the virtualizers measure a viewport as
+  // tall as every row and render the entire dataset.
+  const boundedLayout = route.path === '/bom' && doc !== null
+
   return (
-    <div className="app">
+    <div className="app" data-layout={boundedLayout ? 'workspace' : undefined}>
       <a className="skip-link" href="#main">
         {t('a11y.skipToContent')}
       </a>

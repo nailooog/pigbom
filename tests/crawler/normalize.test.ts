@@ -14,6 +14,7 @@ import {
   rangesFromPatchedRequirements,
   rangesFromAffectedConstraints,
   parseConstraint,
+  compareVersionLike,
 } from '../../scripts/crawler/lib/requirements.mjs'
 import { cvssV3Score, cvssV2Score, scoreFromVector, normalizeCvss } from '../../scripts/crawler/lib/cvss.mjs'
 import { validateMeta, validateRecord, validateShard, validateBuildManifest } from '../../scripts/crawler/lib/schema.mjs'
@@ -210,26 +211,197 @@ describe('mergeRecords (alias-graph dedup)', () => {
     expect(merged).toEqual([])
   })
 
-  it('deduplicates packages across duplicate affected entries', () => {
-    const duplicate = normalizeRecord(
+  it('merges same-package affected entries instead of dropping branch ranges (F-01)', () => {
+    const log4shell = normalizeRecord(
       {
-        id: 'GHSA-29mw-wpgm-hmr9',
+        id: 'GHSA-jfh8-c2jp-5v3q',
+        aliases: ['CVE-2021-44228'],
         affected: [
           {
-            package: { name: 'lodash', ecosystem: 'npm' },
-            ranges: [{ type: 'SEMVER', events: [{ introduced: '0' }, { fixed: '4.17.21' }] }],
+            package: { ecosystem: 'Maven', name: 'org.apache.logging.log4j:log4j-core' },
+            ranges: [{ type: 'ECOSYSTEM', events: [{ introduced: '2.0-beta9' }, { fixed: '2.3.1' }] }],
           },
           {
-            package: { name: 'lodash', ecosystem: 'npm' },
-            ranges: [{ type: 'ECOSYSTEM', events: [{ introduced: '0' }, { fixed: '4.17.21' }] }],
+            package: { ecosystem: 'Maven', name: 'org.apache.logging.log4j:log4j-core' },
+            ranges: [{ type: 'ECOSYSTEM', events: [{ introduced: '2.4' }, { fixed: '2.12.2' }] }],
+          },
+          {
+            package: { ecosystem: 'Maven', name: 'org.apache.logging.log4j:log4j-core' },
+            ranges: [{ type: 'ECOSYSTEM', events: [{ introduced: '2.13.0' }, { fixed: '2.15.0' }] }],
           },
         ],
       },
       'osv',
     ) as VulnRecord
-    const merged = mergeRecords([osvRecord, duplicate]) as VulnRecord[]
+    expect(log4shell.affected).toHaveLength(1)
+    const entry = log4shell.affected[0]!
+    expect(entry.package).toMatchObject({ ecosystem: 'maven', name: 'org.apache.logging.log4j:log4j-core' })
+    expect(entry.ranges).toHaveLength(3)
+    expect(entry.ranges!.map((range) => range.events)).toEqual(
+      expect.arrayContaining([
+        [{ introduced: '2.0-beta9' }, { fixed: '2.3.1' }],
+        [{ introduced: '2.4' }, { fixed: '2.12.2' }],
+        [{ introduced: '2.13.0' }, { fixed: '2.15.0' }],
+      ]),
+    )
+  })
+
+  it('survives every affected[] entry of multi-package OSV advisories', () => {
+    const raw = {
+      id: 'GHSA-56pc-6jqp-xqj8',
+      affected: [
+        {
+          package: { ecosystem: 'npm', name: 'electron' },
+          ranges: [{ type: 'SEMVER', events: [{ introduced: '8.0.0-beta.0' }, { fixed: '8.5.2' }] }],
+        },
+        {
+          package: { ecosystem: 'npm', name: 'electron' },
+          ranges: [{ type: 'SEMVER', events: [{ introduced: '9.0.0-beta.0' }, { fixed: '9.3.1' }] }],
+        },
+        {
+          package: { ecosystem: 'npm', name: 'electron' },
+          ranges: [{ type: 'SEMVER', events: [{ introduced: '10.0.0-beta.0' }, { fixed: '10.1.2' }] }],
+        },
+        {
+          package: { ecosystem: 'npm', name: 'electron' },
+          ranges: [{ type: 'SEMVER', events: [{ introduced: '11.0.0-beta.0' }, { fixed: '11.0.0-beta.6' }] }],
+        },
+        {
+          package: { ecosystem: 'npm', name: 'some-other-package' },
+          ranges: [{ type: 'SEMVER', events: [{ introduced: '1.0.0' }, { fixed: '1.1.0' }] }],
+        },
+      ],
+    }
+    const record = normalizeRecord(raw, 'osv') as VulnRecord
+    expect(record.affected).toHaveLength(2)
+    const electron = record.affected.find((entry) => entry.package.name === 'electron')!
+    expect(electron.ranges).toHaveLength(4)
+    // No branch range from the original document may be lost.
+    expect(JSON.stringify(electron.ranges)).toContain('8.5.2')
+    expect(JSON.stringify(electron.ranges)).toContain('9.3.1')
+    expect(JSON.stringify(electron.ranges)).toContain('10.1.2')
+    expect(JSON.stringify(electron.ranges)).toContain('11.0.0-beta.6')
+  })
+
+  it('deduplicates exactly identical ranges and keeps package entries separate', () => {
+    const range = { type: 'SEMVER', events: [{ introduced: '0' }, { fixed: '1.0.0' }] }
+    const record = normalizeRecord(
+      {
+        id: 'GHSA-merge-test',
+        affected: [
+          { package: { ecosystem: 'npm', name: 'lodash' }, ranges: [range] },
+          { package: { ecosystem: 'npm', name: 'lodash' }, ranges: [range] },
+          { package: { ecosystem: 'npm', name: 'lodash' }, ranges: [range] },
+        ],
+      },
+      'osv',
+    ) as VulnRecord
+    expect(record.affected).toHaveLength(1)
+    expect(record.affected[0]!.ranges).toHaveLength(1)
+  })
+
+  it('keeps OSV ranges authoritative and never widens them with broader native-feed ranges (F11)', () => {
+    const osv = normalizeRecord(
+      {
+        id: 'GHSA-qv4q-mr5r-qprj',
+        aliases: ['CVE-2022-23476'],
+        affected: [
+          {
+            package: { ecosystem: 'RubyGems', name: 'nokogiri' },
+            ranges: [{ type: 'ECOSYSTEM', events: [{ introduced: '1.13.8' }, { fixed: '1.13.10' }] }],
+          },
+        ],
+        references: [{ type: 'ADVISORY', url: 'https://github.com/advisories/GHSA-qv4q-mr5r-qprj' }],
+      },
+      'osv',
+    ) as VulnRecord
+    const rubysec = normalizeRecord(
+      {
+        id: 'GHSA-qv4q-mr5r-qprj',
+        aliases: ['CVE-2022-23476'],
+        affected: [
+          {
+            package: { ecosystem: 'RubyGems', name: 'nokogiri' },
+            ranges: [{ type: 'ECOSYSTEM', events: [{ introduced: '0' }, { fixed: '1.13.10' }] }],
+          },
+        ],
+        references: [{ type: 'WEB', url: 'https://github.com/sparklemotion/nokogiri/security' }],
+      },
+      'rubysec',
+    ) as VulnRecord
+    const merged = mergeRecords([osv, rubysec]) as VulnRecord[]
     expect(merged).toHaveLength(1)
-    expect(merged[0]!.affected).toHaveLength(1)
+    const record = merged[0]!
+    // OSV's narrow range survives; RubySec's broad 0->1.13.10 range is dropped.
+    expect(record.affected[0]!.ranges).toEqual([
+      { type: 'ECOSYSTEM', events: [{ introduced: '1.13.8' }, { fixed: '1.13.10' }] },
+    ])
+    // Provenance is not lost: both feeds/sources, aliases and references remain.
+    expect(record.sources).toEqual(expect.arrayContaining(['osv', 'rubysec']))
+    expect(record.aliases).toContain('CVE-2022-23476')
+    expect(record.references.map((reference) => reference.url)).toEqual(
+      expect.arrayContaining(['https://github.com/sparklemotion/nokogiri/security']),
+    )
+  })
+
+  it('falls back to native-feed ranges when OSV carries no ranges (RubySec-only advisory)', () => {
+    const rubysecOnly = normalizeRecord(
+      {
+        id: 'GHSA-g9g8-vgvw-g3vf',
+        affected: [
+          {
+            package: { ecosystem: 'RubyGems', name: 'nokogiri' },
+            ranges: [{ type: 'ECOSYSTEM', events: [{ introduced: '0' }, { fixed: '1.19.4' }] }],
+          },
+        ],
+      },
+      'rubysec',
+    ) as VulnRecord
+    const merged = mergeRecords([rubysecOnly]) as VulnRecord[]
+    expect(merged).toHaveLength(1)
+    expect(merged[0]!.sources).toEqual(['rubysec'])
+    expect(merged[0]!.affected[0]!.ranges).toEqual([
+      { type: 'ECOSYSTEM', events: [{ introduced: '0' }, { fixed: '1.19.4' }] },
+    ])
+  })
+
+  it('uses native-feed ranges only when they are the sole range source (cargo)', () => {
+    const osv = normalizeRecord(
+      {
+        id: 'RUSTSEC-2020-0071',
+        aliases: ['CVE-2020-26235'],
+        affected: [
+          {
+            package: { ecosystem: 'crates.io', name: 'time' },
+            ranges: [{ type: 'SEMVER', events: [{ introduced: '0.1.0' }, { fixed: '0.2.23' }] }],
+          },
+        ],
+      },
+      'osv',
+    ) as VulnRecord
+    const rustsecOnly = normalizeRecord(
+      {
+        id: 'RUSTSEC-2021-0001',
+        affected: [
+          {
+            package: { ecosystem: 'crates.io', name: 'smallvec' },
+            ranges: [{ type: 'SEMVER', events: [{ introduced: '0' }, { fixed: '1.6.1' }] }],
+          },
+        ],
+      },
+      'rustsec',
+    ) as VulnRecord
+    const merged = mergeRecords([osv, rustsecOnly]) as VulnRecord[]
+    const time = merged.find((record) => record.affected.some((entry) => entry.package.name === 'time'))!
+    // OSV introduced-aware range wins over a hypothetical broad RustSec range.
+    expect(time.affected[0]!.ranges).toEqual([
+      { type: 'SEMVER', events: [{ introduced: '0.1.0' }, { fixed: '0.2.23' }] },
+    ])
+    const smallvec = merged.find((record) => record.affected.some((entry) => entry.package.name === 'smallvec'))!
+    expect(smallvec.sources).toEqual(['rustsec'])
+    expect(smallvec.affected[0]!.ranges).toEqual([
+      { type: 'SEMVER', events: [{ introduced: '0' }, { fixed: '1.6.1' }] },
+    ])
   })
 
   it('sorts canonical records by id deterministically', () => {
@@ -290,6 +462,31 @@ describe('requirement conversion', () => {
       { type: 'ECOSYSTEM', events: [{ introduced: '2.0' }, { fixed: '2.0.5' }] },
     ])
     expect(rangesFromAffectedConstraints(['<=1.2.3'], 'ECOSYSTEM')[0].events[1]).toEqual({ last_affected: '1.2.3' })
+  })
+
+  it('keeps the strongest bound of composite constraints (F-02)', () => {
+    // RubySec: "~> 2.2.6, >= 2.2.6.3" means the fix landed in 2.2.6.3, not 2.2.6.
+    const ruby = rangesFromPatchedRequirements(['~> 2.2.6, >= 2.2.6.3'], 'ECOSYSTEM')
+    // Branch-scoped: affected 2.2.6 .. 2.2.6.2 (the branch below the fix).
+    expect(ruby).toEqual([{ type: 'ECOSYSTEM', events: [{ introduced: '2.2.6' }, { fixed: '2.2.6.3' }] }])
+    const rack = rangesFromPatchedRequirements(
+      ['~> 2.0.9, >= 2.0.9.1', '~> 2.1.4, >= 2.1.4.1', '>= 2.2.3.1'],
+      'ECOSYSTEM',
+    )
+    // "~> A, >= B" scopes the affected window to the A release branch; a plain
+    // ">= B" entry covers everything below B.
+    expect(rack).toEqual([
+      { type: 'ECOSYSTEM', events: [{ introduced: '2.0.9' }, { fixed: '2.0.9.1' }] },
+      { type: 'ECOSYSTEM', events: [{ introduced: '2.1.4' }, { fixed: '2.1.4.1' }] },
+      { type: 'ECOSYSTEM', events: [{ introduced: '0' }, { fixed: '2.2.3.1' }] },
+    ])
+    // Affected constraints: strongest lower + strongest upper bound.
+    expect(rangesFromAffectedConstraints(['>=1.0, <2.0, <1.8'], 'ECOSYSTEM')).toEqual([
+      { type: 'ECOSYSTEM', events: [{ introduced: '1.0' }, { fixed: '1.8' }] },
+    ])
+    expect(parseConstraint('~> 2.2.6, >= 2.2.6.3')).toMatchObject({ lower: { version: '2.2.6.3' } })
+    expect(compareVersionLike('2.2.6', '2.2.6.3')).toBeLessThan(0)
+    expect(compareVersionLike('2.0.9.1', '2.0.9')).toBeGreaterThan(0)
   })
 })
 

@@ -8,6 +8,7 @@ import { WorkspaceHeader } from '@/components/workspace/WorkspaceHeader'
 import { SummaryBar } from '@/components/workspace/SummaryBar'
 import { ComponentsView } from '@/components/workspace/ComponentsView'
 import { VulnerabilitiesView } from '@/components/workspace/VulnerabilitiesView'
+import { ScanWarnings } from '@/components/workspace/ScanWarnings'
 
 export function WorkspacePage() {
   const { t } = useI18n()
@@ -31,6 +32,8 @@ export function WorkspacePage() {
         onNewScan={() => navigate('/')}
         onExport={() => setExportOpen(true)}
       />
+
+      <ScanWarnings warnings={doc.warnings} />
 
       <SummaryBar doc={doc} stats={stats} vulnStatus={vulnStatus} onJumpToVulnerabilities={() => setTab('vulns')} />
 

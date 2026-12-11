@@ -15,9 +15,11 @@ import {
   queryVulnerabilities,
   resolveDataUrl,
   WARN_DB_OFFLINE_CACHED,
+  WARN_DB_TOO_NEW,
   WARN_DB_UNAVAILABLE,
   WARN_SHARDS_MISSING,
   WARN_SHARDS_UNAVAILABLE,
+  CLIENT_VERSION,
 } from '@/vuln'
 import { __resetVulnCaches } from '@/vuln/cache'
 
@@ -382,6 +384,21 @@ describe('queryVulnerabilities - matching', () => {
     expect(result.matches.map((match) => match.severity)).toEqual(['critical', 'medium', 'low'])
   })
 
+  it('reports a safe fixed version for overlapping ranges', async () => {
+    const meta = makeMeta({ npm: 4 })
+    const record = makeRecord('GHSA-overlap', [
+      makeAffected('npm', 'lodash', [
+        { type: 'SEMVER', events: [{ introduced: '0' }, { fixed: '4.10.0' }] },
+        { type: 'SEMVER', events: [{ introduced: '0' }, { fixed: '4.17.21' }] },
+      ]),
+    ])
+    installDatabase(meta, [makeShard(meta, 'npm', { lodash: [record] })])
+    const result = await queryVulnerabilities([makeComponent()], { dataUrl: BASE })
+    // 4.10.0 is a `fixed` event but the component is still affected by the
+    // second range, so the safe remediation target is 4.17.21.
+    expect(result.matches[0]!.fixedVersion).toBe('4.17.21')
+  })
+
   it('sorts by severity then package name', async () => {
     const meta = makeMeta({ npm: 8 })
     const highA = makeRecord('GHSA-high-a', [makeAffected('npm', 'aaa', [lodashRange])], { severity: 'high' })
@@ -509,6 +526,33 @@ describe('queryVulnerabilities - caching & offline', () => {
     expect(result.warnings.some((warning) => warning.startsWith(WARN_SHARDS_UNAVAILABLE))).toBe(true)
     // A malformed payload is a failed shard, not a successful fetch.
     expect(result.stats.fetchedShards).toBe(0)
+  })
+
+  it('refuses a database that requires a newer client (minClientVersion)', async () => {
+    const meta = makeMeta({ npm: 4 })
+    meta.minClientVersion = '99.0.0'
+    installDatabase(meta, [])
+    const result = await queryVulnerabilities([makeComponent()], { dataUrl: BASE })
+    expect(result.matches).toEqual([])
+    expect(result.meta).not.toBeNull()
+    expect(result.stats.requestedShards).toBe(0)
+    expect(result.warnings.some((warning) => warning.startsWith(WARN_DB_TOO_NEW))).toBe(true)
+    await expect(loadVulnMeta(BASE)).resolves.toBeNull()
+
+    const compatible = makeMeta({ npm: 4 })
+    compatible.minClientVersion = CLIENT_VERSION
+    installDatabase(compatible, [])
+    await expect(loadVulnMeta(BASE)).resolves.not.toBeNull()
+  })
+
+  it('rejects shards whose generatedAt does not match meta.json', async () => {
+    const { meta, shards } = lodashFixture()
+    const stale = shards.map((shard) => ({ ...shard, generatedAt: '2020-01-01T00:00:00.000Z' }))
+    installDatabase(meta, stale)
+    const result = await queryVulnerabilities([makeComponent()], { dataUrl: BASE })
+    expect(result.matches).toEqual([])
+    expect(result.warnings.some((warning) => warning.startsWith(WARN_SHARDS_UNAVAILABLE))).toBe(true)
+    expect(result.stats.fetchedShards).toBe(1)
   })
 
   it('refetches shards when the database generation changes', async () => {

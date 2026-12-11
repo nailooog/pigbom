@@ -281,6 +281,10 @@
 }
 
 .site-footer__nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding-block: 5px;
   color: var(--ink-3);
   transition: color var(--transition);
 }

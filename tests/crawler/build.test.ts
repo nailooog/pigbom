@@ -141,6 +141,81 @@ describe('buildDatabase', () => {
     }
   })
 
+  it('scopes advisory records to the package bucket and verifier catches mis-filed entries', async () => {
+    const root = await mkdtemp(path.join(tmpdir(), 'pigbom-scope-'))
+    const inputDir = path.join(root, 'crawl')
+    const outDir = path.join(root, 'db')
+    await mkdir(inputDir, { recursive: true })
+    const shared: VulnRecord = {
+      id: 'GHSA-shared-advisory',
+      aliases: [],
+      summary: 'affects two packages',
+      severity: 'high',
+      affected: [
+        {
+          package: { ecosystem: 'npm', name: 'lodash' },
+          ranges: [{ type: 'SEMVER', events: [{ introduced: '0' }, { fixed: '4.17.21' }] }],
+        },
+        {
+          package: { ecosystem: 'npm', name: 'minimist' },
+          ranges: [{ type: 'SEMVER', events: [{ introduced: '0' }, { fixed: '1.2.6' }] }],
+        },
+      ],
+      references: [],
+      sources: ['osv'],
+    }
+    await writeFile(path.join(inputDir, 'merged.ndjson'), `${JSON.stringify(shared)}\n`)
+    await writeFile(
+      path.join(inputDir, 'sources.json'),
+      JSON.stringify({
+        schemaVersion: 1,
+        generatedAt: '2026-01-01T00:00:00.000Z',
+        seed: false,
+        sources: [
+          { id: 'osv', name: 'OSV.dev', url: 'https://osv.dev', updatedAt: '2026-01-01T00:00:00.000Z', records: 1 },
+        ],
+      }),
+    )
+    await buildDatabase({
+      inputDir,
+      outDir,
+      generatedAt: '2026-01-01T00:00:00.000Z',
+      bucketCounts: { npm: 4 },
+      log: silentLog,
+    })
+    // Each package bucket stores a copy scoped to that package only.
+    for (const [name, expected] of [
+      ['lodash', '4.17.21'],
+      ['minimist', '1.2.6'],
+    ] as Array<[string, string]>) {
+      const bucket = bucketFor('npm', name, 4)
+      const { shard } = await readShardFile(outDir, 'npm', bucket)
+      const record = shard.packages[name]!.find((candidate) => candidate.id === 'GHSA-shared-advisory')!
+      expect(record.affected).toHaveLength(1)
+      expect(record.affected[0]!.ranges![0]!.events[1]).toEqual({ fixed: expected })
+    }
+    expect((await verifyDatabase({ dbDir: outDir, log: silentLog })).ok).toBe(true)
+
+    // Mis-file the record: store the lodash entry under "minimist" and check the
+    // verifier flags it (previously a blind spot).
+    const lodashBucket = bucketFor('npm', 'lodash', 4)
+    const minimistBucket = bucketFor('npm', 'minimist', 4)
+    if (lodashBucket !== minimistBucket) {
+      const lodashShard = await readShardFile(outDir, 'npm', lodashBucket)
+      const minimistShard = await readShardFile(outDir, 'npm', minimistBucket)
+      minimistShard.shard.packages.minimist = lodashShard.shard.packages.lodash!.map((record) => ({
+        ...record,
+        affected: record.affected.map((entry) => ({ ...entry, package: { ...entry.package, name: 'lodash' } })),
+      }))
+      delete lodashShard.shard.packages.lodash
+      await writeFile(path.join(outDir, 'npm', `${lodashBucket}.json`), JSON.stringify(lodashShard.shard))
+      await writeFile(path.join(outDir, 'npm', `${minimistBucket}.json`), JSON.stringify(minimistShard.shard))
+      const broken = await verifyDatabase({ dbDir: outDir, log: silentLog })
+      expect(broken.ok).toBe(false)
+      expect(broken.errors.some((error: string) => error.includes('no affected entry normalizes to it'))).toBe(true)
+    }
+  })
+
   it('marks seed builds and rejects an empty crawl output', async () => {
     const { inputDir, outDir } = await makeFixture()
     const built = await buildDatabase({

@@ -2,7 +2,7 @@
   "name": "Pig BOM",
   "short_name": "Pig BOM",
   "description": "Client-side software bill of materials scanner with offline vulnerability intelligence.",
-  "id": "/",
+  "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

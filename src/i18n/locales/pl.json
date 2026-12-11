@@ -100,6 +100,9 @@
   "scan.cancel": "Anuluj skanowanie",
   "scan.cancelled": "Skanowanie anulowane",
   "workspace.newScan": "Nowe skanowanie",
+  "workspace.warnings_one": "{count} ostrzeżenie skanowania",
+  "workspace.warnings_other": "{count} ostrzeżenia skanowania",
+  "workspace.warnings.hint": "Niektóre pliki zostały pominięte lub obcięte.",
   "workspace.export": "Eksportuj",
   "workspace.meta.components_one": "{count} składnik",
   "workspace.meta.components_other": "{count} składników",
@@ -281,5 +284,7 @@
   "vulns.group.count_few": "{count} pakiety",
   "vulns.group.count_many": "{count} pakietów",
   "export.count_few": "Zostaną wyeksportowane {count} składniki",
-  "export.count_many": "Zostanie wyeksportowanych {count} składników"
+  "export.count_many": "Zostanie wyeksportowanych {count} składników",
+  "workspace.warnings_few": "{count} ostrzeżenia skanowania",
+  "workspace.warnings_many": "{count} ostrzeżeń skanowania"
 }

@@ -100,6 +100,9 @@
   "scan.cancel": "Скасувати сканування",
   "scan.cancelled": "Сканування скасовано",
   "workspace.newScan": "Нове сканування",
+  "workspace.warnings_one": "{count} попередження сканування",
+  "workspace.warnings_other": "{count} попередження сканування",
+  "workspace.warnings.hint": "Деякі файли було пропущено або обрізано.",
   "workspace.export": "Експорт",
   "workspace.meta.components_one": "{count} компонент",
   "workspace.meta.components_other": "{count} компонентів",
@@ -281,5 +284,7 @@
   "vulns.group.count_few": "{count} пакети",
   "vulns.group.count_many": "{count} пакетів",
   "export.count_few": "Буде експортовано {count} компоненти",
-  "export.count_many": "Буде експортовано {count} компонентів"
+  "export.count_many": "Буде експортовано {count} компонентів",
+  "workspace.warnings_few": "{count} попередження сканування",
+  "workspace.warnings_many": "{count} попереджень сканування"
 }

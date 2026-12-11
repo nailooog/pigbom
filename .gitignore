@@ -53,9 +53,10 @@ TODO.local.md
 tasks/
 handoffs/
 
-# Raw vulnerability crawl caches (CI uses its own action cache; never committed)
+# Raw vulnerability crawl caches and deploy scratch dirs (CI caches these itself)
 .crawl-cache/
 .crawl-output/
+.vuln-db/
 data-raw/
 *.ndjson.zst
 

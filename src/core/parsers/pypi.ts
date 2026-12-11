@@ -156,7 +156,9 @@ export function parseRequirementLine(line: string): { requirement?: PythonRequir
     .split(',')
     .map((extra) => extra.trim())
     .filter(Boolean)
-  const constraint = specsFromConstraint(nameMatch[3] ?? '')
+  const specifierText = (nameMatch[3] ?? '').trim()
+  if (specifierText && !isValidSpecifierList(specifierText)) return null
+  const constraint = specsFromConstraint(specifierText)
   const exactVersion = exactPinFromConstraints(constraint)
   return {
     requirement: {
@@ -202,6 +204,21 @@ export function parseRequirementsText(text: string): ParsedRequirements {
 function isDevRequirementsFile(path: string): boolean {
   const name = basename(path).toLowerCase()
   return /(dev|test|tests|testing|lint|ci|docs?|local)/.test(name) || /(dev|test)s?\//.test(path.toLowerCase())
+}
+
+/** PEP 440 comparison operators and an acceptably version-shaped token. */
+const SPECIFIER_TOKEN = '[A-Za-z0-9][A-Za-z0-9.*+!_-]*'
+const SPECIFIER_CLAUSE = `(?:===|==|!=|<=|>=|~=|<|>)\\s*${SPECIFIER_TOKEN}`
+const SPECIFIER_LIST = new RegExp(`^\\(?\\s*${SPECIFIER_CLAUSE}(?:\\s*,\\s*${SPECIFIER_CLAUSE})*\\s*\\)?$`)
+
+/**
+ * `requirement` specifiers must be a (possibly parenthesised) comma-separated
+ * list of PEP 440 comparison clauses. Lines such as `pkg><>=not-a-version` are
+ * not requirements — they are usually merge/rebase damage — and must not turn
+ * into bogus BOM components.
+ */
+export function isValidSpecifierList(value: string): boolean {
+  return SPECIFIER_LIST.test(value.trim())
 }
 
 /** Parse `requirements*.txt` and variants. */

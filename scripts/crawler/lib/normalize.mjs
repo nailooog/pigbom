@@ -251,7 +251,7 @@ function normalizeAffectedEntry(entry) {
     for (const range of entry.ranges) {
       const normalized = normalizeRange(range)
       if (normalized) ranges.push(normalized)
-      if (ranges.length >= 8) break
+      if (ranges.length >= 32) break
     }
   }
   // OSV advisories usually list every affected version *in addition to* the
@@ -356,6 +356,64 @@ function compactDatabaseSpecific(raw) {
 }
 
 /**
+/** Canonical grouping key for an affected package entry. */
+export function affectedPackageKey(entry) {
+  const ecosystem = entry?.package?.ecosystem
+  const name = entry?.package?.name
+  if (!ecosystem || !name) return ''
+  return `${ecosystem}:${normalizePackageName(ecosystem, name)}`
+}
+
+/**
+ * Merge several normalized `affected[]` entries that refer to the same
+ * package/ecosystem into one entry.  OSV advisories frequently split one
+ * package over multiple entries because the affected ranges are discontiguous
+ * (e.g. Log4Shell has three `log4j-core` entries covering 2.0-beta9-2.3.1,
+ * 2.4-2.12.2 and 2.13.0-2.15.0).  All ranges must survive: the client matching
+ * engine evaluates every range in an entry.
+ *
+ * Explicit `versions` enumerations are only kept when the merged entry has no
+ * ranges at all (they are redundant for matching and dominate record size).
+ */
+export function mergeAffectedEntriesForPackage(entries) {
+  const primary = entries[0]
+  const ranges = []
+  const rangeSeen = new Set()
+  const versions = []
+  const versionSeen = new Set()
+  let severity
+  for (const entry of entries) {
+    for (const range of entry.ranges ?? []) {
+      const serialized = `${range.type}:${JSON.stringify(range.events)}`
+      if (rangeSeen.has(serialized)) continue
+      rangeSeen.add(serialized)
+      ranges.push(range)
+    }
+    for (const version of entry.versions ?? []) {
+      if (versionSeen.has(version)) continue
+      versionSeen.add(version)
+      versions.push(version)
+    }
+    const entrySeverity = severityFromLabel(entry.severity)
+    if (entrySeverity) severity = maxSeverity([severity, entrySeverity])
+  }
+  const keepVersions = ranges.length === 0
+  const result = {
+    package: {
+      ecosystem: primary.package.ecosystem,
+      name: primary.package.name,
+      ...(primary.package.purl ? { purl: primary.package.purl } : {}),
+    },
+    ...(ranges.length > 0 ? { ranges: ranges.slice(0, LIMITS.maxRangesPerPackage) } : {}),
+    ...(keepVersions && versions.length > 0
+      ? { versions: versions.slice(0, LIMITS.maxVersionsPerPackage) }
+      : {}),
+  }
+  if (severity) result.severity = severity
+  return result
+}
+
+/**
  * Normalize one raw OSV-ish advisory from `sourceId`.
  * Returns null for records that cannot contribute a package match.
  */
@@ -369,17 +427,29 @@ export function normalizeRecord(raw, sourceId, options = {}) {
   }
 
   const affectedEntries = Array.isArray(raw.affected) ? raw.affected : []
-  const affected = []
-  const seenPackages = new Set()
+  // Group by canonical (ecosystem, package) and merge the entries: dropping
+  // extra entries would permanently lose discontiguous vulnerability ranges
+  // (Log4Shell-style multi-branch advisories).
+  const entriesByPackage = new Map()
+  const packageOrder = []
+  let normalizedEntryCount = 0
   for (const entry of affectedEntries) {
     const normalized = normalizeAffectedEntry(entry)
     if (!normalized) continue
-    const key = `${normalized.package.ecosystem}:${normalizePackageName(normalized.package.ecosystem, normalized.package.name)}`
-    if (seenPackages.has(key)) continue
-    seenPackages.add(key)
-    affected.push(normalized)
-    if (affected.length >= 300) break
+    normalizedEntryCount += 1
+    if (normalizedEntryCount > 5000) break // defensive cap for hostile payloads
+    const key = affectedPackageKey(normalized)
+    if (!key) continue
+    let group = entriesByPackage.get(key)
+    if (!group) {
+      if (entriesByPackage.size >= 300) continue // cap distinct packages per advisory
+      group = []
+      entriesByPackage.set(key, group)
+      packageOrder.push(key)
+    }
+    group.push(normalized)
   }
+  const affected = packageOrder.map((key) => mergeAffectedEntriesForPackage(entriesByPackage.get(key)))
   if (affected.length === 0) return null
 
   const { cvss: rawCvss, score } = collectCvss(raw)
@@ -466,9 +536,9 @@ export function enforceRecordSize(record, maxBytes = LIMITS.maxRecordBytes) {
     if (affected.versions && affected.versions.length > 50) affected.versions = affected.versions.slice(0, 50)
     if (affected.ranges) {
       for (const range of affected.ranges) {
-        if (range.events.length > 40) range.events = range.events.slice(0, 40)
+        if (range.events.length > 60) range.events = range.events.slice(0, 60)
       }
-      if (affected.ranges.length > 4) affected.ranges = affected.ranges.slice(0, 4)
+      if (affected.ranges.length > 32) affected.ranges = affected.ranges.slice(0, 32)
     }
     delete affected.ecosystem_specific
   }
@@ -529,34 +599,119 @@ function choosePrimaryId(groupRecords) {
   return ids[0]
 }
 
+/**
+ * Range provenance policy (F11 / security accuracy).
+ *
+ * Multiple feeds can describe the same advisory with different fidelity.  OSV
+ * records preserve the original `introduced` information; some ecosystem feeds
+ * only publish remediation requirements and therefore have to be approximated
+ * as "everything below the fix is affected", which is broad and can *widen* an
+ * OSV range (e.g. nokogiri GHSA-qv4q-mr5r-qprj: OSV says 1.13.8-1.13.9 while
+ * RubySec implies 0-1.13.10).
+ *
+ * Therefore ranges are **not** naively unioned across feeds.  For every
+ * (ecosystem, package):
+ *   1. the highest-fidelity feed that actually provides ranges for that package
+ *      is authoritative and its ranges are used verbatim (deduplicated),
+ *   2. other feeds only contribute ranges when no higher-fidelity feed has any
+ *      ranges for that package,
+ *   3. aliases/references/CVSS/sources still come from every feed.
+ *
+ * OSV range data takes precedence for every ecosystem: OSV is the curated
+ * aggregate that preserves each advisory's `introduced` boundary (it mirrors
+ * RustSec/PyPA/RubySec/Go/FriendsOfPHP), whereas the native-feature converters
+ * (e.g. RustSec `patched`, FriendsOfPHP constraints, RubySec `patched_versions`)
+ * only know "everything below the fix is affected" and would widen accurate OSV
+ * ranges.  Native feeds (RustSec for cargo, PyPA for pypi, RubySec for gem, Go
+ * vulndb for golang, FriendsOfPHP for composer) are therefore the fallback for
+ * advisories/ranges that OSV does not carry, and other feeds fill in last.
+ */
+export const NATIVE_RANGE_SOURCE = {
+  cargo: 'rustsec',
+  golang: 'govulndb',
+  pypi: 'pypa',
+  gem: 'rubysec',
+  composer: 'php',
+}
+
+const OSV_FIRST_RANGE_PRIORITY = [
+  'osv',
+  'ghsa',
+  'rustsec',
+  'govulndb',
+  'pypa',
+  'rubysec',
+  'php',
+  'cve',
+  'nvd',
+  'npm',
+  'other',
+]
+
+/** Ordered list of feeds whose ranges may describe a package advisory. */
+export function rangeSourcePriority(ecosystem) {
+  const native = NATIVE_RANGE_SOURCE[ecosystem]
+  const priority = ['osv', 'ghsa']
+  if (native && !priority.includes(native)) priority.push(native)
+  for (const source of OSV_FIRST_RANGE_PRIORITY) {
+    if (!priority.includes(source)) priority.push(source)
+  }
+  return priority
+}
+
 function mergeAffectedEntries(groupRecords) {
   const byPackage = new Map()
   const order = []
   for (const record of groupRecords) {
+    const source = Array.isArray(record.sources) && record.sources.length > 0 ? record.sources[0] : 'other'
     for (const entry of record.affected ?? []) {
-      const key = `${entry.package.ecosystem}:${entry.package.name.toLowerCase()}`
+      const key = affectedPackageKey(entry)
       if (!byPackage.has(key)) {
         byPackage.set(key, { entries: [], order: order.length })
         order.push(key)
       }
-      byPackage.get(key).entries.push(entry)
+      byPackage.get(key).entries.push({ entry, source })
     }
   }
   const merged = []
   for (const key of order) {
     const group = byPackage.get(key)
     const entries = group.entries
-    const primary = entries[0]
+    const primary = entries[0].entry
+    const ecosystem = primary.package.ecosystem
+    let severity
+    let ecosystemSpecific
+    let databaseSpecific
+    for (const { entry } of entries) {
+      const entrySeverity = severityFromLabel(entry.severity)
+      if (entrySeverity) severity = maxSeverity([severity, entrySeverity])
+      if (!ecosystemSpecific && entry.ecosystem_specific) ecosystemSpecific = entry.ecosystem_specific
+      if (!databaseSpecific && entry.database_specific) databaseSpecific = entry.database_specific
+    }
+
+    // Pick the authoritative feed for this package's ranges.
+    const rangesBySource = new Map()
+    for (const { entry, source } of entries) {
+      if (!Array.isArray(entry.ranges) || entry.ranges.length === 0) continue
+      let list = rangesBySource.get(source)
+      if (!list) {
+        list = []
+        rangesBySource.set(source, list)
+      }
+      list.push(...entry.ranges)
+    }
+    const authorativeSource = rangeSourcePriority(ecosystem).find((source) => (rangesBySource.get(source)?.length ?? 0) > 0)
+    const rangeEntries = authorativeSource
+      ? entries.filter(({ source }) => source === authorativeSource).map(({ entry }) => entry)
+      : entries.map(({ entry }) => entry)
+
     const ranges = []
     const rangeSeen = new Set()
     const versions = []
     const versionSeen = new Set()
-    let severity
-    let ecosystemSpecific
-    let databaseSpecific
-    for (const entry of entries) {
+    for (const entry of rangeEntries) {
       for (const range of entry.ranges ?? []) {
-        const serialized = JSON.stringify(range)
+        const serialized = `${range.type}:${JSON.stringify(range.events)}`
         if (rangeSeen.has(serialized)) continue
         rangeSeen.add(serialized)
         ranges.push(range)
@@ -566,19 +721,19 @@ function mergeAffectedEntries(groupRecords) {
         versionSeen.add(version)
         versions.push(version)
       }
-      const entrySeverity = severityFromLabel(entry.severity)
-      if (entrySeverity) severity = maxSeverity([severity, entrySeverity])
-      if (!ecosystemSpecific && entry.ecosystem_specific) ecosystemSpecific = entry.ecosystem_specific
-      if (!databaseSpecific && entry.database_specific) databaseSpecific = entry.database_specific
     }
+    // Only fall back to a cross-feed union of explicit version lists when no
+    // feed provided comparable ranges for this package.
     const result = {
       package: {
-        ecosystem: primary.package.ecosystem,
+        ecosystem,
         name: primary.package.name,
         ...(primary.package.purl ? { purl: primary.package.purl } : {}),
       },
-      ...(ranges.length > 0 ? { ranges: ranges.slice(0, 8) } : {}),
-      ...(versions.length > 0 ? { versions: versions.slice(0, LIMITS.maxVersionsPerPackage) } : {}),
+      ...(ranges.length > 0 ? { ranges: ranges.slice(0, LIMITS.maxRangesPerPackage) } : {}),
+      ...(ranges.length === 0 && versions.length > 0
+        ? { versions: versions.slice(0, LIMITS.maxVersionsPerPackage) }
+        : {}),
     }
     if (severity) result.severity = severity
     if (ecosystemSpecific) result.ecosystem_specific = ecosystemSpecific

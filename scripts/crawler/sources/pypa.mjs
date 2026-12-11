@@ -20,7 +20,7 @@ export const info = {
   id: 'pypa',
   name: 'PyPA Advisory Database',
   url: 'https://github.com/pypa/advisory-database',
-  license: 'CC0-1.0',
+  license: 'CC-BY-4.0',
 }
 
 const TARBALL = 'https://codeload.github.com/pypa/advisory-database/tar.gz/refs/heads/main'

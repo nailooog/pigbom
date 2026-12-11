@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useI18n } from '@/i18n'
 import { BrandLockup } from '@/icons'
 import { useAppStore } from '@/state/app-store'
-import { useThemeStore } from '@/state/theme'
+import { nextThemeMode, useThemeStore } from '@/state/theme'
 import type { ThemeMode } from '@/state/theme'
 import { cx } from '@/utils/cx'
 import { useRoute } from '@/app/router'
@@ -22,7 +22,6 @@ export function Header() {
   const doc = useAppStore((state) => state.scan.doc)
   const scanning = useAppStore((state) => state.scan.status === 'scanning')
   const themeMode = useThemeStore((state) => state.mode)
-  const resolvedTheme = useThemeStore((state) => state.resolved)
   const setThemeMode = useThemeStore((state) => state.setMode)
   const [mobileOpen, setMobileOpen] = useState(false)
 
@@ -72,12 +71,12 @@ export function Header() {
           <button
             type="button"
             className="icon-btn"
-            aria-label={t('a11y.theme')}
+            aria-label={`${t('a11y.theme')}: ${t(`header.theme.${themeMode}`)}`}
             title={`${t('a11y.theme')}: ${t(`header.theme.${themeMode}`)}`}
             data-testid="theme-toggle"
-            onClick={() => setThemeMode(resolvedTheme === 'dark' ? 'light' : 'dark')}
+            onClick={() => setThemeMode(nextThemeMode(themeMode))}
           >
-            {resolvedTheme === 'dark' ? <MoonIcon size={17} /> : <SunIcon size={17} />}
+            {themeMode === 'light' ? <SunIcon size={17} /> : themeMode === 'dark' ? <MoonIcon size={17} /> : <MonitorIcon size={17} />}
           </button>
           <button
             type="button"

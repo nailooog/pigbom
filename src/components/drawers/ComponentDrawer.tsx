@@ -4,6 +4,7 @@ import { EcosystemIcon, PackageIcon } from '@/icons'
 import { useAppStore } from '@/state/app-store'
 import type { ComponentGraph } from '@/utils/derive'
 import { componentLicenseLabels, componentRegistryUrl } from '@/utils/ecosystems'
+import { safeHttpUrl } from '@/utils/url'
 import { truncateMiddle } from '@/utils/format'
 import { Drawer } from '@/components/ui/Overlay'
 import { CopyButton, IconSlot, SeverityPill } from '@/components/ui/primitives'
@@ -73,13 +74,13 @@ export function ComponentDrawer({
   if (!component) return null
 
   const licenses = componentLicenseLabels(component)
-  const registryUrl = componentRegistryUrl(component)
-  const homepage = component.homepage
+  const registryUrl = safeHttpUrl(componentRegistryUrl(component))
+  const homepage = safeHttpUrl(component.homepage)
 
   return (
     <Drawer open onClose={onClose} ariaLabel={t('details.title')} testId="component-drawer">
       <div className="drawer__body">
-        <header className="detail-hero">
+        <div className="detail-hero">
           <span className="detail-hero__icon">
             <IconSlot size={40}>
               <PackageIcon name={component.name} ecosystem={component.type} size={34} />
@@ -100,7 +101,7 @@ export function ComponentDrawer({
               {component.installed ? <span className="badge">{t('components.badge.installed')}</span> : null}
             </div>
           </div>
-        </header>
+        </div>
 
         <Section title={t('details.purl')}>
           <div className="copy-row">

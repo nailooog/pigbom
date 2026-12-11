@@ -5,6 +5,24 @@
   "type": "module",
   "description": "Pig BOM — a fully client-side software bill of materials explorer and vulnerability scanner.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nailooog/pigbom.git"
+  },
+  "homepage": "https://nailooog.github.io/pigbom/",
+  "bugs": {
+    "url": "https://github.com/nailooog/pigbom/issues"
+  },
+  "keywords": [
+    "sbom",
+    "software-bill-of-materials",
+    "security",
+    "vulnerability",
+    "sca",
+    "cyclonedx",
+    "spdx",
+    "client-side"
+  ],
   "engines": {
     "node": ">=22.12"
   },
@@ -15,7 +33,6 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:coverage": "vitest run --coverage",
     "icons:fetch": "node scripts/icons/fetch.mjs",
     "i18n:check": "node scripts/i18n/check.mjs",
     "data:build": "node scripts/data/build.mjs",
@@ -41,7 +58,6 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
-    "playwright-core": "^1.66.0",
     "tailwindcss": "^4.3.5",
     "typescript": "^5.9.3",
     "vite": "^8.4.2",

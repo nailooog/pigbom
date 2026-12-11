@@ -30,11 +30,15 @@ export interface VersionAffectedResult {
   reason?: 'empty-version' | 'git-range' | 'no-range-data' | 'not-in-range'
 }
 
-/** `introduced: "0"` / empty / `value` markers mean "from the beginning". */
+/**
+ * `introduced` values that mean "from the beginning of time".  OSV uses `0`,
+ * while RustSec/Go conversions sometimes use the zero pseudo-version `0.0.0-0`
+ * (optionally with additional `.0` prerelease components).
+ */
 function isStartMarker(value: string | undefined): boolean {
   if (value === undefined) return true
   const text = value.trim()
-  return text === '' || text === '0' || text === '0.0.0'
+  return text === '' || text === '0' || text === '0.0.0' || /^0\.0\.0-0(?:\.0)*$/.test(text)
 }
 
 function isValidRange(range: unknown): range is VulnRange {
@@ -146,6 +150,65 @@ export function versionInAffected(
   if (!affectedFlag) return { affected: false, reason: ranges.length > 0 || versions.length > 0 ? 'not-in-range' : 'no-range-data' }
   const fixedVersion = minVersion(ecosystem, fixes)
   return fixedVersion ? { affected: true, fixedVersion } : { affected: true }
+}
+
+/**
+ * Collect every `fixed` event that lies after `version` across a set of
+ * same-package `affected[]` entries.  Used to compute remediation candidates for
+ * advisories whose ranges are discontiguous or whose union re-introduces a
+ * version after a fix (OSV encodes excluded releases with alternating events).
+ */
+export function collectFixCandidates(
+  ecosystem: Ecosystem | string | null | undefined,
+  version: string | null | undefined,
+  affectedEntries: Array<VulnAffected | null | undefined>,
+): string[] {
+  const candidate = version === null || version === undefined ? '' : String(version).trim()
+  if (!candidate) return []
+  const seen = new Set<string>()
+  const fixes: string[] = []
+  for (const affected of affectedEntries) {
+    for (const range of affected?.ranges ?? []) {
+      if (!isValidRange(range) || range.type === 'GIT') continue
+      for (const event of range.events) {
+        if (!event || typeof event !== 'object') continue
+        const fixed = event.fixed
+        if (typeof fixed !== 'string' || !fixed.trim()) continue
+        const target = fixed.trim()
+        if (seen.has(target)) continue
+        if (compareVersionsForRangeType(range.type, ecosystem, candidate, target) < 0) {
+          seen.add(target)
+          fixes.push(target)
+        }
+      }
+    }
+  }
+  return fixes.sort((a, b) => compareVersions(ecosystem, a, b))
+}
+
+/**
+ * The nearest candidate fix that is not itself affected by **any** range of the
+ * given entries (the same union the matcher evaluates).
+ *
+ * Candidates come from every `fixed` event after the matched version across all
+ * entries; the first candidate that no entry flags is returned.  This is the
+ * documented invariant: the reported `fixedVersion` must never itself match the
+ * same advisory.  Returns undefined when the advisory has no such candidate
+ * (e.g. an open-ended range), which is preferable to a misleading version.
+ */
+export function nearestSafeFix(
+  ecosystem: Ecosystem | string | null | undefined,
+  version: string | null | undefined,
+  affectedEntries: Array<VulnAffected | null | undefined>,
+): string | undefined {
+  const candidate = version === null || version === undefined ? '' : String(version).trim()
+  if (!candidate) return undefined
+  const entries = affectedEntries.filter((affected): affected is VulnAffected => Boolean(affected))
+  for (const fix of collectFixCandidates(ecosystem, candidate, entries)) {
+    const stillAffected = entries.some((affected) => versionInAffected(ecosystem, fix, affected).affected)
+    if (!stillAffected) return fix
+  }
+  return undefined
 }
 
 function isAffectedObject(value: VulnRange | VulnAffected): value is VulnAffected {

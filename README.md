@@ -21,13 +21,13 @@ offline vulnerability database. No uploads, no account, no server.
 
 ## Highlights
 
-- **Everything stays local.** Archives are parsed by a Web Worker pool; BOM contents are never uploaded. The only network requests are reads of the public vulnerability database.
+- **Everything stays local.** Archives are streamed and manifests parsed in a Web Worker pool; BOM contents are never uploaded. The only network requests are reads of the public vulnerability database.
 - **19 ecosystems, one BOM.** Node.js, Python, Go, Rust, Java, .NET, Ruby, PHP, Dart, Swift, Elixir, Objective-C/CocoaPods, C/C++ (Conan, vcpkg), R, Haskell, Lua, Conda and loose manifests — including monorepos that mix several of them.
-- **Security intelligence built in.** Client-side matching against CVEs/GHSAs from eight sources, with fixed versions, CVSS, CWEs and source links. The database refreshes daily through GitHub Actions.
+- **Security intelligence built in.** Client-side matching against CVEs/GHSAs from eight advisory sources, covering the 13 OSV-backed package ecosystems with fixed versions, CVSS, CWEs and source links. The database refreshes daily through GitHub Actions.
 - **Tree and table views.** A dependency tree that follows the real lockfile graph, and a virtualized table that stays smooth on projects with tens of thousands of components.
 - **Standard SBOM export.** CycloneDX 1.5, SPDX 2.3, CSV and native JSON, with purls, hashes, licenses, scopes and dependency relationships.
 - **20 languages, dark/light themes.** Fully localized UI with RTL support; system-aware theming.
-- **Fast by design.** Streaming extraction, worker-based parsing, sharded lazy vulnerability data, IndexedDB caching and virtualized rendering.
+- **Fast by design.** Streaming archive intake, a Web Worker pool for manifest parsing, sharded lazy vulnerability data, IndexedDB caching and virtualized rendering.
 
 ## Screenshots
 
@@ -48,6 +48,8 @@ offline vulnerability database. No uploads, no account, no server.
 | ![Mobile](docs/screenshots/home-mobile-light.png) | ![Arabic RTL](docs/screenshots/home-ar-rtl.png) |
 
 ## Quick start
+
+Requires Node.js 22.12 or newer.
 
 ```bash
 npm ci
@@ -81,6 +83,20 @@ npm run preview
 | Dart / Elixir | `pubspec.lock`, `pubspec.yaml`, `mix.lock` |
 | Conan / vcpkg | `conan.lock`, `conanfile.txt`, `vcpkg.json` |
 | R / Haskell / Conda / LuaRocks | `renv.lock`, `stack.yaml.lock`, `cabal.project.freeze`, `environment.yml`, `luarocks.lock` |
+
+Inventory covers all 19 ecosystem identifiers. Vulnerability matching covers
+the 13 ecosystems with OSV-backed advisory data — **npm, PyPI, Go, Cargo,
+Maven, NuGet, RubyGems, Composer, Pub, Hex, Swift, CRAN and Hackage** — plus
+NVD-based CVSS/description enrichment; CocoaPods, Conan, LuaRocks, vcpkg and
+conda are inventory-only.
+
+## Languages
+
+The interface ships in 20 languages — English, Simplified and Traditional
+Chinese, Japanese, Korean, Spanish, French, German, Brazilian Portuguese,
+Russian, Italian, Dutch, Turkish, Vietnamese, Thai, Indonesian, Polish,
+Ukrainian, Arabic (RTL) and Hindi — with lazy-loaded locale bundles, `Intl`
+number/date formatting, CLDR plural rules and persisted language choice.
 
 ## Vulnerability intelligence
 

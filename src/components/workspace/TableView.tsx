@@ -6,7 +6,7 @@ import { PackageIcon } from '@/icons'
 import { useAppStore } from '@/state/app-store'
 import type { BomComponent } from '@/types'
 import type { ComponentGraph, ComponentSortKey } from '@/utils/derive'
-import { countSeverities, severityRank } from '@/utils/derive'
+import { countSeverities } from '@/utils/derive'
 import { componentDisplayName, componentLicenseLabels, ecosystemLabel } from '@/utils/ecosystems'
 import { basename } from '@/utils/format'
 import { useMediaQuery } from '@/utils/cx'
@@ -50,7 +50,7 @@ interface RowProps {
 }
 
 const ComponentRow = memo(function ComponentRow({ component, graph, onOpen, compact }: RowProps) {
-  const { t, formatNumber } = useI18n()
+  const { t } = useI18n()
   const name = componentDisplayName(component)
   const licenses = componentLicenseLabels(component)
   const counts = useMemo(() => countSeverities(graph.matchesByRef.get(component.ref) ?? []), [component.ref, graph])
@@ -73,11 +73,10 @@ const ComponentRow = memo(function ComponentRow({ component, graph, onOpen, comp
     return (
       <div
         className="comp-card"
-        role="row"
+        role="button"
         tabIndex={0}
         onClick={handleOpen}
         onKeyDown={onKeyDown}
-        aria-label={t('a11y.viewDetails', { name })}
         data-testid="component-row"
         data-ref={component.ref}
       >
@@ -93,7 +92,7 @@ const ComponentRow = memo(function ComponentRow({ component, graph, onOpen, comp
           {vulnerable ? <SeverityBadges counts={counts} mutedDash={false} max={2} /> : null}
         </div>
         <div className="comp-card__meta">
-          <span className="mono comp-card__version">
+          <span className="mono comp-card__version" title={component.version}>
             {component.version.length > 0 ? component.version : t('components.badge.unresolved')}
           </span>
           <span className="tag">{ecosystemLabel(component.type)}</span>
@@ -117,7 +116,6 @@ const ComponentRow = memo(function ComponentRow({ component, graph, onOpen, comp
       tabIndex={0}
       onClick={handleOpen}
       onKeyDown={onKeyDown}
-      aria-label={t('a11y.viewDetails', { name })}
       data-testid="component-row"
       data-ref={component.ref}
     >
@@ -133,7 +131,9 @@ const ComponentRow = memo(function ComponentRow({ component, graph, onOpen, comp
       </span>
       <span className="cell cell-version" role="gridcell">
         {component.version.length > 0 ? (
-          <span className="mono">{component.version}</span>
+          <span className="mono" title={component.version}>
+            {component.version}
+          </span>
         ) : (
           <span className="badge badge--unresolved">{t('components.badge.unresolved')}</span>
         )}
@@ -172,6 +172,7 @@ export function TableView({ graph, components }: TableViewProps) {
   const openComponent = useAppStore((state) => state.openComponent)
   const compact = useMediaQuery('(max-width: 760px)')
   const scrollRef = useRef<HTMLDivElement>(null)
+  const tableLabel = t('components.view.table')
 
   const virtualizer = useVirtualizer({
     count: components.length,
@@ -189,49 +190,54 @@ export function TableView({ graph, components }: TableViewProps) {
   const onOpen = useCallback((ref: string) => openComponent(ref), [openComponent])
 
   return (
-    <div
-      className={cx('list-scroll', 'comp-table-scroll')}
-      ref={scrollRef}
-      aria-label={t('components.view.table')}
-      data-testid="component-table"
-    >
-      <div className={cx('comp-table', compact && 'comp-table--compact')} role="table">
+    <div className={cx('list-scroll', 'comp-table-scroll')} ref={scrollRef} data-testid="component-table">
+      <div
+        className={cx('comp-table', compact && 'comp-table--compact')}
+        role={compact ? 'list' : 'table'}
+        aria-label={tableLabel}
+      >
         {compact ? null : (
-          <div className="comp-head" role="row">
-            {COLUMNS.map((column) => {
-              const active = activeSort?.key === column.key
-              const ariaSort = active ? (activeSort.direction === 'asc' ? 'ascending' : 'descending') : 'none'
-              return (
-                <div
-                  key={column.key}
-                  className={cx('comp-head__cell', column.className)}
-                  role="columnheader"
-                  aria-sort={column.key === 'vulnerabilities' ? undefined : ariaSort}
-                >
-                  <button
-                    type="button"
-                    className="comp-head__btn"
-                    onClick={() => toggleSort(column.key)}
-                    aria-label={t('a11y.sortBy', { column: t(column.labelKey) })}
-                    data-active={active || undefined}
+          <div className="comp-head" role="rowgroup">
+            <div className="comp-head__row" role="row">
+              {COLUMNS.map((column) => {
+                const active = activeSort?.key === column.key
+                const ariaSort = active ? (activeSort.direction === 'asc' ? 'ascending' : 'descending') : 'none'
+                return (
+                  <div
+                    key={column.key}
+                    className={cx('comp-head__cell', column.className)}
+                    role="columnheader"
+                    aria-sort={column.key === 'vulnerabilities' ? undefined : ariaSort}
                   >
-                    <span>{t(column.labelKey)}</span>
-                    {active ? (
-                      activeSort.direction === 'asc' ? (
-                        <ArrowUpIcon size={12} />
+                    <button
+                      type="button"
+                      className="comp-head__btn"
+                      onClick={() => toggleSort(column.key)}
+                      aria-label={t('a11y.sortBy', { column: t(column.labelKey) })}
+                      data-active={active || undefined}
+                    >
+                      <span>{t(column.labelKey)}</span>
+                      {active ? (
+                        activeSort.direction === 'asc' ? (
+                          <ArrowUpIcon size={12} />
+                        ) : (
+                          <ArrowDownIcon size={12} />
+                        )
                       ) : (
-                        <ArrowDownIcon size={12} />
-                      )
-                    ) : (
-                      <ChevronUpDownIcon size={12} className="comp-head__sort-idle" />
-                    )}
-                  </button>
-                </div>
-              )
-            })}
+                        <ChevronUpDownIcon size={12} className="comp-head__sort-idle" />
+                      )}
+                    </button>
+                  </div>
+                )
+              })}
+            </div>
           </div>
         )}
-        <div className="list-canvas" style={{ height: `${virtualizer.getTotalSize()}px` }}>
+        <div
+          className="list-canvas"
+          role={compact ? 'presentation' : 'rowgroup'}
+          style={{ height: `${virtualizer.getTotalSize()}px` }}
+        >
           {virtualizer.getVirtualItems().map((item) => {
             const component = components[item.index]
             if (!component) return null
@@ -240,7 +246,7 @@ export function TableView({ graph, components }: TableViewProps) {
                 key={component.ref}
                 className="virtual-row comp-virtual-row"
                 style={{ transform: `translateY(${item.start}px)`, height: `${item.size}px` }}
-                role="row"
+                role={compact ? 'listitem' : 'presentation'}
               >
                 <ComponentRow component={component} graph={graph} onOpen={onOpen} compact={compact} />
               </div>

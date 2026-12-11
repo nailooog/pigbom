@@ -61,27 +61,34 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          mkdir -p .vuln-db
-          gh release download vuln-db --pattern 'vuln-db.tar.gz' --dir .vuln-db --clobber \
+          mkdir -p "$RUNNER_TEMP/vuln-db"
+          gh release download vuln-db --pattern 'vuln-db.tar.gz*' --dir "$RUNNER_TEMP/vuln-db" --clobber \
             || echo "::warning::Could not download the published vulnerability database; the committed seed database will be used instead."
 
       - name: Prepare vulnerability database
         run: |
           set -euo pipefail
-          if [ -f .vuln-db/vuln-db.tar.gz ]; then
+          CLIENT_VERSION="$(node -p "require('./package.json').version")"
+          if [ -f "$RUNNER_TEMP/vuln-db/vuln-db.tar.gz" ]; then
             echo "Installing published vulnerability database from release asset..."
+            if [ -f "$RUNNER_TEMP/vuln-db/vuln-db.tar.gz.sha256" ]; then
+              ( cd "$RUNNER_TEMP/vuln-db" && sha256sum -c vuln-db.tar.gz.sha256 )
+            else
+              echo "::warning::No sha256 asset published; relying on structural verification."
+            fi
             rm -rf public/data/vuln
             mkdir -p public/data/vuln
-            tar -xzf .vuln-db/vuln-db.tar.gz -C public/data/vuln
-            node scripts/crawler/verify.mjs --db public/data/vuln --log-level info
+            tar -xzf "$RUNNER_TEMP/vuln-db/vuln-db.tar.gz" -C public/data/vuln
+            # Refuse a database that requires a newer client than this build.
+            node scripts/crawler/verify.mjs --db public/data/vuln --client-version "$CLIENT_VERSION" --log-level info
             node -e "
               const fs = require('node:fs');
               const meta = JSON.parse(fs.readFileSync('public/data/vuln/meta.json', 'utf8'));
-              console.log('Vulnerability database: ' + meta.totalRecords + ' advisories, built ' + meta.generatedAt);
+              console.log('Vulnerability database: ' + meta.totalRecords + ' advisories, built ' + meta.generatedAt + ', minClient ' + (meta.minClientVersion || 'n/a'));
             "
           else
             echo "Using the committed seed vulnerability database (public/data/vuln)."
-            node scripts/crawler/verify.mjs --db public/data/vuln --seed --log-level info
+            node scripts/crawler/verify.mjs --db public/data/vuln --seed --client-version "$CLIENT_VERSION" --log-level info
           fi
 
       - name: Build site

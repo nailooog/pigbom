@@ -189,6 +189,37 @@ describe('csv exporter', () => {
   })
 })
 
+describe('csv injection hardening', () => {
+  it('neutralises formula-leading cells while leaving npm scopes intact', () => {
+    const document = buildDocument([
+      makeManifest({
+        path: 'package-lock.json',
+        ecosystem: 'npm',
+        components: [
+          makeRawComponent({
+            type: 'npm',
+            name: '=cmd',
+            version: '-1.2.3',
+            direct: true,
+            manifest: 'package-lock.json',
+          }),
+          makeRawComponent({
+            type: 'npm',
+            name: '@scope/ok',
+            version: '1.0.0',
+            direct: true,
+            manifest: 'package-lock.json',
+          }),
+        ],
+      }),
+    ])
+    const result = exportBom(document, 'csv')
+    const lines = result.content.trimEnd().split('\r\n').slice(1)
+    expect(lines.some((line) => line.startsWith("'=cmd,'-1.2.3,"))).toBe(true)
+    expect(lines.some((line) => line.startsWith('@scope/ok,1.0.0,'))).toBe(true)
+  })
+})
+
 describe('native json exporter', () => {
   it('round-trips the native BomDocument with filters applied', () => {
     const document = sampleDocument()

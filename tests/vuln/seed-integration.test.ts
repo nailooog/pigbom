@@ -5,12 +5,15 @@ import type { BomComponent } from '@/types'
 import type { Ecosystem } from '@/types/bom'
 import type { VulnDbMeta } from '@/types/vuln'
 import {
+  bucketFor,
   compareVersions,
   queryVulnerabilities,
   WARN_DB_OFFLINE_CACHED,
   DEFAULT_CONCURRENCY,
 } from '@/vuln'
+import { versionInAffected } from '@/core/version'
 import { __resetVulnCaches } from '@/vuln/cache'
+import type { VulnAffected } from '@/types/vuln'
 
 /**
  * Integration test against the **real, committed seed database** in
@@ -180,6 +183,29 @@ describe('committed seed database', () => {
     expect(lodash!.fixedVersion).toBe('4.17.21')
     expect(lodash!.vuln.id).toBeTruthy()
 
+    const log4jBranches = ['2.0-beta9', '2.3.0', '2.4', '2.12.0', '2.13.0', '2.14.1']
+    for (const version of log4jBranches) {
+      const probe = await queryVulnerabilities(
+        [makeComponent('maven', 'org.apache.logging.log4j:log4j-core', version)],
+        { dataUrl: BASE },
+      )
+      const log4shell = probe.matches.find((match) =>
+        [match.vuln.id, ...match.vuln.aliases].some((id) => /CVE-2021-44228/i.test(id)),
+      )
+      expect(log4shell, `Log4Shell must match log4j-core ${version} (multi-branch ranges)`).toBeDefined()
+    }
+    // 2.15.0 (and 2.17.0) are the fixed/younger releases and must not match.
+    for (const version of ['2.15.0', '2.17.0']) {
+      const probe = await queryVulnerabilities(
+        [makeComponent('maven', 'org.apache.logging.log4j:log4j-core', version)],
+        { dataUrl: BASE },
+      )
+      const log4shell = probe.matches.find((match) =>
+        [match.vuln.id, ...match.vuln.aliases].some((id) => /CVE-2021-44228/i.test(id)),
+      )
+      expect(log4shell, `log4j-core ${version} is fixed for Log4Shell`).toBeUndefined()
+    }
+
     const log4jMatches = result.matches.filter((match) => match.componentName === 'log4j-core')
     expect(log4jMatches.length).toBeGreaterThan(0)
     const log4shell = log4jMatches.find((match) =>
@@ -197,15 +223,125 @@ describe('committed seed database', () => {
     expect(result.stats.fetchedShards).toBe(result.stats.requestedShards)
   })
 
+  it('reports real remediation versions from composite patched constraints (F-02)', async () => {
+    diskBackedFetch()
+    // RubySec uses composite requirements like "~> 2.2.6, >= 2.2.6.3"; the old
+    // parser reported 2.2.6 (a version that does not contain the fix).
+    const rack = await queryVulnerabilities([makeComponent('gem', 'rack', '2.2.2')], { dataUrl: BASE })
+    const rack30123 = rack.matches.find((match) =>
+      [match.vuln.id, ...match.vuln.aliases].some((id) => /CVE-2022-30123/i.test(id)),
+    )
+    expect(rack30123).toBeDefined()
+    expect(rack30123!.fixedVersion).toBe('2.2.3.1')
+    const rack27530 = rack.matches.find((match) =>
+      [match.vuln.id, ...match.vuln.aliases].some((id) => /CVE-2023-27530/i.test(id)),
+    )
+    expect(rack27530).toBeDefined()
+    expect(rack27530!.fixedVersion).toBe('2.2.6.3')
+    for (const match of rack.matches) {
+      if (!match.fixedVersion) continue
+      expect(['2.2.6', '2.2.8']).not.toContain(match.fixedVersion)
+    }
+
+    // RustSec time advisory: patched ">= 0.2.23" (not 0.2.0).
+    const time = await queryVulnerabilities([makeComponent('cargo', 'time', '0.1.44')], { dataUrl: BASE })
+    const timeAdvisory = time.matches.find((match) =>
+      [match.vuln.id, ...match.vuln.aliases].some((id) => /CVE-2020-26235/i.test(id)),
+    )
+    expect(timeAdvisory).toBeDefined()
+    expect(timeAdvisory!.fixedVersion).toBe('0.2.23')
+  })
+
+  it('reports union-safe nearest fixed versions (R-01: guzzle/rack/docker)', async () => {
+    diskBackedFetch()
+    const guzzle = await queryVulnerabilities([makeComponent('composer', 'guzzlehttp/guzzle', '7.4.0')], { dataUrl: BASE })
+    const guzzleAdvisory = guzzle.matches.find((match) =>
+      [match.vuln.id, ...match.vuln.aliases].some((id) => /GHSA-f7vp-7xgx-4w4r/i.test(id)),
+    )
+    expect(guzzleAdvisory).toBeDefined()
+    expect(guzzleAdvisory!.fixedVersion).toBe('7.15.2')
+
+    const rack = await queryVulnerabilities([makeComponent('gem', 'rack', '2.2.2')], { dataUrl: BASE })
+    const rackAdvisory = rack.matches.find((match) =>
+      [match.vuln.id, ...match.vuln.aliases].some((id) => /GHSA-5v64-555j-wjxm/i.test(id)),
+    )
+    expect(rackAdvisory).toBeDefined()
+    expect(rackAdvisory!.fixedVersion).toBe('2.2.25')
+
+    // The reported fix must never be matched by the same advisory (false-safe).
+    const docker = await queryVulnerabilities(
+      [makeComponent('golang', 'github.com/docker/docker', '19.03.0')],
+      { dataUrl: BASE },
+    )
+    const dockerAdvisory = docker.matches.find((match) =>
+      [match.vuln.id, ...match.vuln.aliases].some((id) => /GHSA-v2cv-wwxq-qq97/i.test(id)),
+    )
+    expect(dockerAdvisory).toBeDefined()
+    expect(dockerAdvisory!.fixedVersion).toBeDefined()
+    const dockerEntries = (dockerAdvisory!.vuln.affected ?? []).filter(
+      (entry: VulnAffected) =>
+        entry.package.ecosystem === 'golang' && entry.package.name === 'github.com/docker/docker',
+    )
+    expect(
+      dockerEntries.some((entry: VulnAffected) =>
+        versionInAffected('golang', dockerAdvisory!.fixedVersion, entry).affected,
+      ),
+      `reported fix ${dockerAdvisory!.fixedVersion} is still affected`,
+    ).toBe(false)
+  })
+
+  it('does not widen OSV ranges with lower-fidelity feed ranges (F11 nokogiri)', async () => {
+    diskBackedFetch()
+    // OSV says GHSA-qv4q-mr5r-qprj affects nokogiri 1.13.8 <= v < 1.13.10.  The
+    // old seed union added RubySec's implied 0 -> 1.13.10 range, which made
+    // nokogiri 1.10.10 match.  The provenance policy keeps the OSV range only.
+    const vulnerable = await queryVulnerabilities([makeComponent('gem', 'nokogiri', '1.13.9')], { dataUrl: BASE })
+    const vulnerableIds = vulnerable.matches.flatMap((match) => [match.vuln.id, ...match.vuln.aliases])
+    expect(vulnerableIds).toContain('GHSA-qv4q-mr5r-qprj')
+
+    const oldVersion = await queryVulnerabilities([makeComponent('gem', 'nokogiri', '1.10.10')], { dataUrl: BASE })
+    const oldIds = oldVersion.matches.flatMap((match) => [match.vuln.id, ...match.vuln.aliases])
+    expect(oldIds).not.toContain('GHSA-qv4q-mr5r-qprj') // OSV introduced 1.13.8
+    expect(oldIds).not.toContain('GHSA-4p39-36wj-23h4') // OSV introduced 1.12.0
+    // A RubySec-only advisory (OSV has no record) legitimately keeps the
+    // native-feed range; this is the documented fallback behaviour.
+    expect(oldIds).toContain('GHSA-g9g8-vgvw-g3vf')
+  })
+
+  it('stores every merged branch range for multi-branch advisories (F-01)', async () => {
+    const meta = JSON.parse(await readFile(path.join(SEED_DIR, 'meta.json'), 'utf8')) as VulnDbMeta
+    const bucketCount = meta.ecosystems.maven?.buckets ?? 0
+    expect(bucketCount).toBeGreaterThan(0)
+    const bucket = bucketFor('maven', 'org.apache.logging.log4j:log4j-core', bucketCount)
+    const shard = JSON.parse(
+      await readFile(path.join(SEED_DIR, 'maven', `${bucket}.json`), 'utf8'),
+    ) as { packages: Record<string, Array<{ id: string; aliases: string[]; affected: Array<{ package: { ecosystem: string; name: string }; ranges?: Array<{ events: Array<{ fixed?: string }> }> }> }>> }
+    const records = shard.packages['org.apache.logging.log4j:log4j-core'] ?? []
+    const log4shell = records.find((record) =>
+      [record.id, ...(record.aliases ?? [])].some((id) => /CVE-2021-44228/i.test(id)),
+    )
+    expect(log4shell, 'Log4Shell record missing from seed shard').toBeDefined()
+    const entry = log4shell!.affected.find(
+      (candidate) =>
+        candidate.package.ecosystem === 'maven' &&
+        candidate.package.name === 'org.apache.logging.log4j:log4j-core',
+    )
+    expect(entry?.ranges?.length ?? 0).toBeGreaterThanOrEqual(3)
+    const fixedVersions = (entry?.ranges ?? []).flatMap((range) =>
+      (range.events ?? []).map((event) => event.fixed).filter((fixed): fixed is string => typeof fixed === 'string'),
+    )
+    expect(fixedVersions).toEqual(expect.arrayContaining(['2.3.1', '2.12.2', '2.15.0']))
+  })
+
   it('never matches versions at/after the advisory fixed version', async () => {
     diskBackedFetch()
-    // OSV confirms these versions are NOT affected by any advisory (lodash
-    // 4.18.1 fixed the last lodash advisory; requests 2.33.0 fixed the last
-    // requests advisory), so the database must yield no matches.
+    // Real published releases that contain the fix for every advisory present
+    // in the seed database for these packages (minimist fixes end at 1.2.6,
+    // express security fixes are in the 4.19-4.21 line): they must not match.
     const healthy = await queryVulnerabilities(
       [
-        makeComponent('npm', 'lodash', '4.18.1'),
-        makeComponent('pypi', 'requests', '2.33.0'),
+        makeComponent('npm', 'minimist', '1.2.8'),
+        makeComponent('npm', 'express', '4.21.2'),
       ],
       { dataUrl: BASE },
     )

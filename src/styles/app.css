@@ -21,7 +21,7 @@
   --ink: #17161a;
   --ink-2: #454148;
   --ink-3: #6f6b73;
-  --ink-4: #98949c;
+  --ink-4: #6b6870;
   --ink-inverse: #f7f6f3;
 
   /* Lines */
@@ -31,20 +31,20 @@
 
   /* Brand */
   --accent: #e98a9e;
-  --accent-strong: #c9526d;
+  --accent-strong: #b23f57;
   --accent-tint: color-mix(in srgb, var(--accent) 14%, transparent);
   --accent-tint-strong: color-mix(in srgb, var(--accent) 26%, transparent);
   --on-accent: #2b131a;
   --accent-deep: color-mix(in srgb, var(--accent) 62%, var(--ink));
 
   /* Severity (readable in this theme) */
-  --sev-critical: #c23b3b;
-  --sev-high: #b2571d;
-  --sev-medium: #8c6710;
-  --sev-low: #3f6fb5;
+  --sev-critical: #b03333;
+  --sev-high: #a04d1a;
+  --sev-medium: #7f5d0d;
+  --sev-low: #3864a4;
   --sev-info: #6b6772;
-  --sev-unknown: #7c7883;
-  --ok: #3f8f5f;
+  --sev-unknown: #625f68;
+  --ok: #2c7746;
 
   --focus: #c9526d;
   --focus-ring: color-mix(in srgb, var(--accent) 32%, transparent);
@@ -88,7 +88,7 @@
   --ink: #ece9e4;
   --ink-2: #c7c3bc;
   --ink-3: #9c98a2;
-  --ink-4: #75717c;
+  --ink-4: #93909a;
   --ink-inverse: #17161a;
 
   --border: #282a33;
@@ -137,6 +137,7 @@ html,
 body {
   margin: 0;
   padding: 0;
+  height: 100%;
 }
 
 body {
@@ -232,16 +233,41 @@ svg {
  * Shell
  * ------------------------------------------------------------------------- */
 
+#root {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
 .app {
   display: flex;
   flex-direction: column;
-  min-height: 100dvh;
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
 .app-main {
-  flex: 1 0 auto;
+  flex: 1 1 auto;
+  min-height: 0;
   display: flex;
   flex-direction: column;
+}
+
+/*
+ * Workspace route: the whole app becomes a fixed-height shell. The panel and
+ * its `.list-scroll` then have a real bounded height, so virtualizers render
+ * only the visible window instead of measuring a document-height viewport.
+ */
+.app[data-layout='workspace'] {
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.app[data-layout='workspace'] .app-main {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .container {

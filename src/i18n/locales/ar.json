@@ -100,6 +100,9 @@
   "scan.cancel": "إلغاء الفحص",
   "scan.cancelled": "تم إلغاء الفحص",
   "workspace.newScan": "فحص جديد",
+  "workspace.warnings_one": "{count} تحذير فحص",
+  "workspace.warnings_other": "{count} تحذير فحص",
+  "workspace.warnings.hint": "تم تخطي بعض الملفات أو اقتطاعها.",
   "workspace.export": "تصدير",
   "workspace.meta.components_one": "{count} مكون",
   "workspace.meta.components_other": "{count} مكونات",
@@ -299,5 +302,9 @@
   "export.count_zero": "سيتم تصدير {count} مكون",
   "export.count_two": "سيتم تصدير {count} مكونان",
   "export.count_few": "سيتم تصدير {count} مكونات",
-  "export.count_many": "سيتم تصدير {count} مكونًا"
+  "export.count_many": "سيتم تصدير {count} مكونًا",
+  "workspace.warnings_zero": "{count} تحذير فحص",
+  "workspace.warnings_two": "{count} تحذيران فحص",
+  "workspace.warnings_few": "{count} تحذيرات فحص",
+  "workspace.warnings_many": "{count} تحذيرًا فحص"
 }

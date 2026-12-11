@@ -6,6 +6,8 @@ import {
   versionInAffected,
   versionInRange,
   versionsEqual,
+  collectFixCandidates,
+  nearestSafeFix,
   compareSemverVersions,
   comparePep440Versions,
   compareMavenVersions,
@@ -343,6 +345,73 @@ describe('OSV range evaluation', () => {
     }
     expect(versionAffected('pypi', '3.2.3', entry)).toEqual({ affected: true, fixedVersion: '3.2.6' })
     expect(versionAffected('pypi', '3.2.6', entry).affected).toBe(false)
+  })
+
+  it('picks the nearest fix that is not itself affected by overlapping ranges', () => {
+    const entries: VulnAffected[] = [
+      {
+        package: { ecosystem: 'cargo', name: 'time' },
+        ranges: [
+          { type: 'SEMVER', events: [{ introduced: '0.1.0' }, { fixed: '0.2.23' }] },
+          { type: 'SEMVER', events: [{ introduced: '0' }, { fixed: '0.2.0' }] },
+        ],
+      },
+    ]
+    // 0.2.0 is the next fixed event but is still inside the other range
+    // (introduced 0.1.0 -> fixed 0.2.23), so it is not a safe upgrade target.
+    expect(collectFixCandidates('cargo', '0.1.44', entries)).toEqual(['0.2.0', '0.2.23'])
+    expect(nearestSafeFix('cargo', '0.1.44', entries)).toBe('0.2.23')
+    // A plain single range still reports its first fix.
+    expect(
+      nearestSafeFix('npm', '4.17.15', [
+        { package: { ecosystem: 'npm', name: 'lodash' }, ranges: [{ type: 'SEMVER', events: [{ introduced: '0' }, { fixed: '4.17.21' }] }] },
+      ]),
+    ).toBe('4.17.21')
+    // R-01 regression: a broad range plus an unrelated newer branch range.  The
+    // union-safe nearest fix (7.15.2) must be reported, not the next major (8.0.1).
+    const mixed: VulnAffected[] = [
+      {
+        package: { ecosystem: 'composer', name: 'guzzlehttp/guzzle' },
+        ranges: [
+          { type: 'ECOSYSTEM', events: [{ introduced: '0' }, { fixed: '7.15.2' }] },
+          { type: 'ECOSYSTEM', events: [{ introduced: '8.0.0' }, { fixed: '8.0.1' }] },
+        ],
+      },
+    ]
+    expect(nearestSafeFix('composer', '7.4.0', mixed)).toBe('7.15.2')
+
+    // A candidate reported as the fix must never be affected by another range of
+    // the same advisory (docker GHSA-v2cv style false-safe).
+    const overlappingFixEvents: VulnAffected[] = [
+      {
+        package: { ecosystem: 'golang', name: 'github.com/docker/docker' },
+        ranges: [
+          { type: 'SEMVER', events: [{ introduced: '0' }, { fixed: '19.03.1' }] },
+          { type: 'SEMVER', events: [{ introduced: '0' }, { fixed: '20.10.0' }] },
+        ],
+      },
+    ]
+    expect(nearestSafeFix('golang', '19.03.0', overlappingFixEvents)).toBe('20.10.0')
+
+    // Branch-scoped ranges are evaluated together with all other ranges.
+    const rackLike: VulnAffected[] = [
+      {
+        package: { ecosystem: 'gem', name: 'rack' },
+        ranges: [
+          { type: 'ECOSYSTEM', events: [{ introduced: '0' }, { fixed: '2.0.9.1' }] },
+          { type: 'ECOSYSTEM', events: [{ introduced: '2.1' }, { fixed: '2.1.4.1' }] },
+          { type: 'ECOSYSTEM', events: [{ introduced: '2.2' }, { fixed: '2.2.3.1' }] },
+        ],
+      },
+    ]
+    expect(nearestSafeFix('gem', '2.2.2', rackLike)).toBe('2.2.3.1')
+
+    // No fixed events (open range) -> no remediation target rather than a bogus one.
+    expect(
+      nearestSafeFix('npm', '1.0.0', [
+        { package: { ecosystem: 'npm', name: 'x' }, ranges: [{ type: 'SEMVER', events: [{ introduced: '0' }] }] },
+      ]),
+    ).toBeUndefined()
   })
 
   it('matches Go pseudo-version ranges', () => {

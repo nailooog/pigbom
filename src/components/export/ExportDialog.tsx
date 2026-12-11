@@ -108,7 +108,7 @@ export function ExportDialog() {
   return (
     <Modal open onClose={close} ariaLabel={t('export.title')} testId="export-dialog">
       <div className="dialog">
-        <header className="dialog__head">
+        <div className="dialog__head">
           <div>
             <h2 className="dialog__title">{t('export.title')}</h2>
             <p className="dialog__subtitle">{t('export.subtitle')}</p>
@@ -116,7 +116,7 @@ export function ExportDialog() {
           <IconButton label={t('common.close')} onClick={close} disabled={preparing}>
             <CloseIcon size={16} />
           </IconButton>
-        </header>
+        </div>
 
         <div className="format-grid" role="radiogroup" aria-label={t('export.title')}>
           {FORMATS.map((option) => {
@@ -162,7 +162,7 @@ export function ExportDialog() {
           <code className="code mono">{filename}</code>
         </div>
 
-        <footer className="dialog__footer">
+        <div className="dialog__footer">
           <Button variant="ghost" onClick={close} disabled={preparing}>
             {t('common.cancel')}
           </Button>
@@ -175,7 +175,7 @@ export function ExportDialog() {
           >
             {preparing ? t('export.preparing') : t('export.download')}
           </Button>
-        </footer>
+        </div>
       </div>
     </Modal>
   )

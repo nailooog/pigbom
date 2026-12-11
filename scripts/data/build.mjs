@@ -55,6 +55,7 @@ export function parseArgs(argv) {
     selfCheck: true,
     bucketCounts: DEFAULT_BUCKET_COUNTS,
     logLevel: 'info',
+    help: false,
   }
   for (const raw of argv) {
     if (!raw.startsWith('--')) continue
@@ -86,6 +87,9 @@ export function parseArgs(argv) {
         break
       case 'no-self-check':
         options.selfCheck = false
+        break
+      case 'help':
+        options.help = true
         break
       case 'log-level':
         options.logLevel = nextValue() ?? 'info'
@@ -333,6 +337,13 @@ export async function buildDatabase(options = {}) {
 /** CLI entry point. */
 async function main() {
   const options = parseArgs(process.argv.slice(2))
+  if (options.help) {
+    process.stdout.write(
+      'Usage: node scripts/data/build.mjs [--in .crawl-output] [--out public/data/vuln] ' +
+        '[--generated-at ISO] [--seed] [--no-clean] [--no-self-check] [--log-level info]\n',
+    )
+    return
+  }
   setLogLevel(options.logLevel)
   try {
     const result = await buildDatabase(options)

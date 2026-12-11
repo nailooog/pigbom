@@ -125,57 +125,59 @@ const VulnGroupRow = memo(function VulnGroupRow({ group, expanded, onToggleGroup
     }
   }
 
+  const summary = group.vuln.summary ?? group.vuln.details ?? ''
+
   return (
-    <div
-      className="vuln-row"
-      role="button"
-      tabIndex={0}
-      onClick={() => onOpenVuln(group.id)}
-      onKeyDown={onKeyDown}
-      aria-label={`${group.id}: ${group.vuln.summary ?? ''}`}
-      data-testid="vuln-row"
-      data-advisory={group.id}
-    >
+    <div className="vuln-row" role="group" data-testid="vuln-row" data-advisory={group.id}>
       <button
         type="button"
         className="vuln-row__expand"
         aria-expanded={expanded}
         aria-label={t('a11y.togglePackages')}
-        onClick={(event) => {
-          event.stopPropagation()
-          onToggleGroup(group.id)
-        }}
+        onClick={() => onToggleGroup(group.id)}
       >
         <ChevronRightIcon size={13} />
       </button>
 
-      <span className={cx('sev-pill', `sev-pill--${group.severity}`)}>
-        <span className="sev-dot" aria-hidden="true" />
-        <span>{t(SEVERITY_LABEL_KEYS[group.severity])}</span>
-      </span>
+      <div
+        className="vuln-row__main"
+        role="button"
+        tabIndex={0}
+        onClick={() => onOpenVuln(group.id)}
+        onKeyDown={onKeyDown}
+      >
+        <span className={cx('sev-pill', `sev-pill--${group.severity}`)}>
+          <span className="sev-dot" aria-hidden="true" />
+          <span>{t(SEVERITY_LABEL_KEYS[group.severity])}</span>
+        </span>
 
-      <div className="vuln-row__body">
-        <div className="vuln-row__head">
-          <span className="vuln-row__id mono">{group.id}</span>
-          {aliases.map((alias) => (
-            <span key={alias} className="vuln-row__alias mono">
-              {alias}
-            </span>
-          ))}
-          {group.score !== undefined ? <span className="vuln-row__score">{`CVSS ${group.score.toFixed(1)}`}</span> : null}
-        </div>
-        <p className="vuln-row__summary">{group.vuln.summary ?? group.vuln.details ?? ''}</p>
-        <div className="vuln-row__meta">
-          <span>{t('vulns.group.count', { count: group.matches.length })}</span>
-          <span>{group.ecosystems.map((ecosystem) => ecosystemLabel(ecosystem)).join(' · ')}</span>
-          <span>{fixedVersions.length > 0 ? t('vulns.fixed', { version: fixedVersions.join(', ') }) : t('vulns.noFix')}</span>
-          {published.length > 0 ? <span>{t('vulns.published', { date: published })}</span> : null}
-        </div>
+        <span className="vuln-row__body">
+          <span className="vuln-row__head">
+            <span className="vuln-row__id mono">{group.id}</span>
+            {aliases.map((alias) => (
+              <span key={alias} className="vuln-row__alias mono">
+                {alias}
+              </span>
+            ))}
+            {group.score !== undefined ? (
+              <span className="vuln-row__score">{`CVSS ${group.score.toFixed(1)}`}</span>
+            ) : null}
+          </span>
+          <span className="vuln-row__summary" title={summary}>
+            {summary}
+          </span>
+          <span className="vuln-row__meta">
+            <span>{t('vulns.group.count', { count: group.matches.length })}</span>
+            <span>{group.ecosystems.map((ecosystem) => ecosystemLabel(ecosystem)).join(' · ')}</span>
+            <span>{fixedVersions.length > 0 ? t('vulns.fixed', { version: fixedVersions.join(', ') }) : t('vulns.noFix')}</span>
+            {published.length > 0 ? <span>{t('vulns.published', { date: published })}</span> : null}
+          </span>
+        </span>
+
+        <span className="vuln-row__open" aria-hidden="true">
+          <ArrowRightIcon size={14} />
+        </span>
       </div>
-
-      <span className="vuln-row__open" aria-hidden="true">
-        <ArrowRightIcon size={14} />
-      </span>
     </div>
   )
 })

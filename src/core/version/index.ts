@@ -22,7 +22,7 @@
 
 export { compareVersions, versionsEqual, compareVersionsForRangeType, comparatorFor, minVersion } from './compare'
 export type { VersionComparator } from './compare'
-export { versionInRange, versionInAffected, versionAffected } from './ranges'
+export { versionInRange, versionInAffected, versionAffected, collectFixCandidates, nearestSafeFix } from './ranges'
 export type { VersionAffectedResult } from './ranges'
 
 export { parseSemver, compareSemverVersions, compareParsedSemver, semverEqual, parseGoPseudoVersion } from './semver'

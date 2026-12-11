@@ -28,11 +28,18 @@ with the site, with their licences and sources.
   webfont requests; the outline data lives in `src/icons/data/brand-paths.ts`
   and `public/brand/`.
 
-## App fonts
+## App fonts — Inter and JetBrains Mono
 
-The application uses the visitor's system font stack; no webfonts are bundled
-or fetched at runtime. If a webfont package is added to the build later, its
-licence must be recorded here.
+- **Sources:** [Inter](https://github.com/rsms/inter) by The Inter Project
+  Authors, and [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) by
+  JetBrains, distributed through the
+  [`@fontsource-variable`](https://fontsource.org) packages.
+- **Licence:** [SIL Open Font License 1.1](https://openfontlicense.org/open-font-license-official-text/).
+- **Usage:** variable webfont files are bundled into the build and served from
+  the site origin (no third-party font requests). They are imported in
+  `src/main.tsx` from `@fontsource-variable/inter` and
+  `@fontsource-variable/jetbrains-mono`; the OFL text ships with those packages
+  and is reproduced at build time by npm's licence files.
 
 ## Vulnerability data
 
@@ -43,6 +50,9 @@ documented in [`docs/vulnerability-data.md`](docs/vulnerability-data.md).
 
 ## JavaScript dependencies
 
-Runtime dependencies (React, Zustand, fflate, js-yaml, smol-toml,
-fast-xml-parser, TanStack Virtual) are MIT/Apache-2.0 licensed; their licence
+Runtime dependencies are permissively licensed: React and React DOM (MIT),
+Zustand (MIT), fflate (MIT), `yaml` (ISC), `smol-toml` (BSD-3-Clause),
+`fast-xml-parser` (MIT) and `@tanstack/react-virtual` (MIT). Their licence
 texts remain in `node_modules/` and upstream repositories as distributed.
+Development-only tooling (Vite, TypeScript, Tailwind CSS, Vitest,
+Playwright Core) is likewise MIT/ISC/Apache-2.0 licensed.
