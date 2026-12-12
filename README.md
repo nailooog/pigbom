@@ -30,6 +30,7 @@ offline vulnerability database. No uploads, no account, no server.
 - **Everything stays local.** Archives are streamed and manifests parsed in a Web Worker pool; BOM contents are never uploaded. The only network requests are reads of the public vulnerability database.
 - **19 ecosystems, one BOM.** Node.js, Python, Go, Rust, Java, .NET, Ruby, PHP, Dart, Swift, Elixir, Objective-C/CocoaPods, C/C++ (Conan, vcpkg), R, Haskell, Lua, Conda and loose manifests — including monorepos that mix several of them.
 - **Security intelligence built in.** Client-side matching against CVEs/GHSAs from eight advisory sources, covering the 13 OSV-backed package ecosystems with fixed versions, CVSS, CWEs and source links. The database refreshes daily through GitHub Actions.
+- **On-device advisory translation.** In Chromium-based browsers, advisory titles and details can be translated into the interface language with the browser's built-in offline translation model — with an original/translated toggle and local caching. No advisory text leaves the device.
 - **Tree and table views.** A dependency tree that follows the real lockfile graph, and a virtualized table that stays smooth on projects with tens of thousands of components.
 - **Standard SBOM export.** CycloneDX 1.5, SPDX 2.3, CSV and native JSON, with purls, hashes, licenses, scopes and dependency relationships.
 - **20 languages, dark/light themes.** Fully localized UI with RTL support; system-aware theming.
@@ -104,6 +105,11 @@ Russian, Italian, Dutch, Turkish, Vietnamese, Thai, Indonesian, Polish,
 Ukrainian, Arabic (RTL) and Hindi — with lazy-loaded locale bundles, `Intl`
 number/date formatting, CLDR plural rules and persisted language choice.
 
+Advisory text is authored in English. In browsers that expose the built-in
+on-device translation API (Chrome/Edge), the advisory drawer translates
+summaries and details into the current language on demand, preserves code
+blocks, and caches translations locally for instant reopening.
+
 ## Vulnerability intelligence
 
 The daily sync collects advisories from **OSV.dev**, **NVD**, **GitHub Advisory
@@ -125,6 +131,11 @@ Details: [docs/vulnerability-data.md](docs/vulnerability-data.md).
 Pig BOM has no backend, analytics or telemetry. Uploaded files, extracted
 manifests and generated BOMs remain in browser memory and are discarded when the
 tab is closed. Preferences (theme, language) are stored in `localStorage`.
+
+On-device advisory translation runs through the browser's built-in translation
+model: advisory text is processed locally and never sent to Pig BOM or any third
+party. On first use the browser may download a language pack for the selected
+target language, after which translation works fully offline.
 
 ## Deployment
 

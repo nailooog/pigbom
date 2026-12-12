@@ -98,7 +98,28 @@ displayed in the UI, the vulnerability lookup key and the CycloneDX/SPDX identif
 - **Degradation** — cached data enables offline matching; without a cache the UI shows
   a retry state instead of failing the scan.
 
-### 4. Data pipeline (`scripts/`, `.github/workflows/`)
+### 4. On-device advisory translation (`src/translate/`)
+
+Advisory text is written in English by upstream feeds. When the UI language is
+not English and the browser exposes the built-in Translator API (Chromium-based
+browsers), the advisory drawer can render a translated title and details:
+
+- availability is probed per target language without downloading anything;
+- a language pair that is already installed translates automatically, while a
+  downloadable pair shows an explicit action (the browser downloads the model
+  once, then works offline);
+- summaries and prose blocks are translated in bounded chunks; fenced code
+  blocks are preserved verbatim;
+- results are cached in memory and IndexedDB keyed by advisory id, modified
+  timestamp and target language, so reopened advisories render instantly and
+  work without the model;
+- an original/translated toggle keeps the source text one click away.
+
+No advisory text leaves the device: decoding and generation run in the browser's
+local translation service. Browsers without the API simply do not show
+translation controls. See `src/translate/` and the privacy notes in the README.
+
+### 5. Data pipeline (`scripts/`, `.github/workflows/`)
 
 The crawler is Node.js ESM (no build step, runs in CI):
 
@@ -182,6 +203,7 @@ src/
   i18n/        i18n runtime + locale catalogs (20 languages)
   icons/       brand, ecosystem and package icon system
   state/       zustand stores (scan, preferences, UI)
+  translate/   on-device advisory translation (browser Translator API + cache)
   types/       frozen contracts
   utils/       formatting, hashing, downloads
 scripts/

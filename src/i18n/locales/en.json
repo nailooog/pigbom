@@ -266,5 +266,14 @@
   "toast.sampleError": "Sample unavailable",
   "toast.copied": "Copied to clipboard",
   "toast.copyError": "Copy failed",
-  "toast.vulnError": "Vulnerability check failed"
+  "toast.vulnError": "Vulnerability check failed",
+  "translate.action": "Translate",
+  "translate.hint": "On-device model",
+  "translate.downloading": "Preparing model…",
+  "translate.translating": "Translating…",
+  "translate.failed": "Translation failed",
+  "translate.retry": "Retry",
+  "translate.translated": "Translated",
+  "translate.showOriginal": "Show original",
+  "translate.showTranslation": "Show translation"
 }

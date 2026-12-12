@@ -371,3 +371,12 @@ export function SpinnerIcon({ size = 16, className, ...props }: UiIconProps) {
     </svg>
   )
 }
+
+export function TranslateIcon(props: UiIconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M4 5h9M8.5 5v2.2c0 3.6-1.8 6-4.5 7.3M5.4 10.2c1 2.1 2.9 3.4 5.1 4.1" />
+      <path d="m13.4 20 3.3-7.5L20 20M14.7 17.2h4" />
+    </Svg>
+  )
+}
