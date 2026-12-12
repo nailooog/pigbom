@@ -1,0 +1,81 @@
+name: Benchmark
+
+# Reproducible real-project performance and detection benchmark.
+# Weekly + manual; results are uploaded as artifacts (does not gate releases).
+
+on:
+  workflow_dispatch:
+    inputs:
+      passes:
+        description: 'Warm passes per project'
+        required: false
+        default: '2'
+  schedule:
+    # Every Monday at 04:30 UTC.
+    - cron: '30 4 * * 1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bench
+  cancel-in-progress: false
+
+env:
+  NODE_VERSION: '22'
+
+jobs:
+  benchmark:
+    name: Engine + detection benchmark
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Restore real-project archive cache
+        uses: actions/cache@v4
+        with:
+          path: .bench-cache
+          key: bench-${{ runner.os }}-${{ hashFiles('benchmarks/projects.json') }}
+          restore-keys: |
+            bench-${{ runner.os }}-
+
+      - name: Prepare real project archives
+        run: npm run bench:prepare
+
+      - name: Run engine benchmark
+        env:
+          BENCH_PASSES: ${{ github.event.inputs.passes || '2' }}
+        run: npm run bench:engine
+
+      - name: Render benchmark report
+        run: node scripts/bench/report.mjs
+
+      - name: Browser end-to-end benchmark
+        continue-on-error: true
+        run: |
+          npm run build
+          node scripts/bench/browser.mjs
+
+      - name: Upload benchmark results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: benchmark-results
+          if-no-files-found: warn
+          retention-days: 30
+          path: |
+            benchmarks/results/latest.json
+            benchmarks/results/latest.md
+            benchmarks/results/detection.json
+            benchmarks/results/browser.json

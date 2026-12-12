@@ -148,6 +148,29 @@ npm run icons:fetch  # regenerate the bundled icon data
 Architecture, performance decisions and extension points:
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
+## Benchmark
+
+Performance and detection are benchmarked against pinned, real-world open-source
+projects with [`npm run bench`](benchmarks/README.md). The suite downloads and
+verifies release archives, measures scanning and vulnerability matching through
+the production engine, checks detection on 29 real package/version pairs with
+known advisories and can run a browser end-to-end variant.
+
+| Project | Pinned ref | Components | Median scan |
+| --- | --- | ---: | ---: |
+| Vite (pnpm monorepo) | v8.4.2 | 168 | 2061 ms |
+| Pipenv (Pipfile.lock) | v2026.12.6 | 121 | 619 ms |
+| Prometheus (Go + npm) | v3.17.0 | 2136 | 2121 ms |
+| Tokio (Rust) | tokio-1.54.2 | 202 | 184 ms |
+| fastlane (Ruby) | 2.243.0 | 168 | 1879 ms |
+| Demo project (multi-ecosystem) | bundled | 111 | 44 ms |
+
+Aggregate: **2,946 unique components** from 76.5 MiB of real archives in ~7.2 s;
+matching them against the offline database yields **517 advisories in ~1.0 s**;
+the detection regression set scores **29/29 real packages with 0 false
+positives**. Environment, full tables, browser measurements, baseline and
+regression workflow: [benchmarks/README.md](benchmarks/README.md).
+
 ## License
 
 [MIT](LICENSE). Third-party icon, font and vulnerability-data attributions are

@@ -195,5 +195,6 @@ public/
   icons/       source icon assets
   samples/     demo project archive
 tests/         vitest suites for engine, comparators, crawlers
+benchmarks/    pinned real-project benchmarks: scan, matching, detection, browser
 docs/          architecture, deployment and data documentation
 ```

@@ -57,6 +57,13 @@ handoffs/
 .crawl-cache/
 .crawl-output/
 .vuln-db/
+
+# Benchmark archives and ephemeral results (baseline.json stays committed)
+.bench-cache/
+benchmarks/results/latest.json
+benchmarks/results/latest.md
+benchmarks/results/detection.json
+benchmarks/results/browser.json
 data-raw/
 *.ndjson.zst
 

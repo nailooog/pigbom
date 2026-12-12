@@ -1,0 +1,191 @@
+{
+  "schema": 1,
+  "generatedAt": "2026-12-12",
+  "projects": [
+    {
+      "id": "vite",
+      "name": "Vite",
+      "repo": "vitejs/vite",
+      "ref": "v8.4.2",
+      "ecosystem": "npm",
+      "manifests": "pnpm-lock.yaml",
+      "url": "https://codeload.github.com/vitejs/vite/tar.gz/refs/tags/v8.4.2",
+      "archive": "vite.tar.gz",
+      "bytes": 13261821,
+      "sha256": "aa2be6459ac6c0311bad684a795bf84b494c7432495fb8f32e406d0dfad655db",
+      "expectedEcosystems": [
+        "npm"
+      ],
+      "notes": "pnpm workspace monorepo with many lockfile fixtures",
+      "ecosystems": [
+        "npm"
+      ]
+    },
+    {
+      "id": "pipenv",
+      "name": "Pipenv",
+      "repo": "pypa/pipenv",
+      "ref": "v2026.12.6",
+      "ecosystem": "pypi",
+      "manifests": "Pipfile.lock",
+      "url": "https://codeload.github.com/pypa/pipenv/tar.gz/refs/tags/v2026.12.6",
+      "archive": "pipenv.tar.gz",
+      "bytes": 13240853,
+      "sha256": "8d7409a27f6749511bf7118661bac7e54babff837cbea655c38a443e3c41c7df",
+      "expectedEcosystems": [
+        "pypi"
+      ],
+      "notes": "Pipfile.lock plus many test-fixture requirements files",
+      "ecosystems": [
+        "pypi"
+      ]
+    },
+    {
+      "id": "gin",
+      "name": "Gin",
+      "repo": "gin-gonic/gin",
+      "ref": "v1.12.0",
+      "ecosystem": "golang",
+      "manifests": "go.mod/go.sum",
+      "url": "https://codeload.github.com/gin-gonic/gin/tar.gz/refs/tags/v1.12.0",
+      "archive": "gin.tar.gz",
+      "bytes": 202215,
+      "sha256": "c4210a179c9f129462eafcbd4d6d6dfe9559597be32c09041c1c9f797fa558bc",
+      "expectedEcosystems": [
+        "golang"
+      ],
+      "notes": "compact Go module graph",
+      "ecosystems": [
+        "golang"
+      ]
+    },
+    {
+      "id": "prometheus",
+      "name": "Prometheus",
+      "repo": "prometheus/prometheus",
+      "ref": "v3.17.0",
+      "ecosystem": "golang",
+      "manifests": "go.mod/go.sum",
+      "url": "https://codeload.github.com/prometheus/prometheus/tar.gz/refs/tags/v3.17.0",
+      "archive": "prometheus.tar.gz",
+      "bytes": 6640562,
+      "sha256": "a55fa2e4434299eea144768fa77a6eef0d3bda52db35927e5b2d48d9bf2383d1",
+      "expectedEcosystems": [
+        "golang",
+        "npm"
+      ],
+      "notes": "large Go dependency graph plus the Prometheus npm/React UI",
+      "ecosystems": [
+        "golang",
+        "npm"
+      ]
+    },
+    {
+      "id": "tokio",
+      "name": "Tokio",
+      "repo": "tokio-rs/tokio",
+      "ref": "tokio-1.54.2",
+      "ecosystem": "cargo",
+      "manifests": "Cargo.lock",
+      "url": "https://codeload.github.com/tokio-rs/tokio/tar.gz/refs/tags/tokio-1.54.2",
+      "archive": "tokio.tar.gz",
+      "bytes": 1301468,
+      "sha256": "ffd4271a455c4ce1575435c8d1e4d42c1579fc019bf16772de26b49f268ee1b1",
+      "expectedEcosystems": [
+        "cargo"
+      ],
+      "notes": "Rust workspace crate graph",
+      "ecosystems": [
+        "cargo"
+      ]
+    },
+    {
+      "id": "commons-lang",
+      "name": "Apache Commons Lang",
+      "repo": "apache/commons-lang",
+      "ref": "rel/commons-lang-3.22.0",
+      "ecosystem": "maven",
+      "manifests": "pom.xml",
+      "url": "https://codeload.github.com/apache/commons-lang/tar.gz/refs/tags/rel/commons-lang-3.22.0",
+      "archive": "commons-lang.tar.gz",
+      "bytes": 1553612,
+      "sha256": "21bf0c5913227cef8f1c271bfb3b556440797126448e000073ba88ac4a1fb587",
+      "expectedEcosystems": [
+        "maven"
+      ],
+      "notes": "Maven single-module project",
+      "ecosystems": [
+        "maven"
+      ]
+    },
+    {
+      "id": "composer",
+      "name": "Composer",
+      "repo": "composer/composer",
+      "ref": "2.11.4",
+      "ecosystem": "composer",
+      "manifests": "composer.lock",
+      "url": "https://codeload.github.com/composer/composer/tar.gz/refs/tags/2.11.4",
+      "archive": "composer.tar.gz",
+      "bytes": 626761,
+      "sha256": "76a8926911301caeed7c1083f4aa3a91d515c6669a64fb67e34e702274024fd0",
+      "expectedEcosystems": [
+        "composer"
+      ],
+      "notes": "PHP Composer lockfile",
+      "ecosystems": [
+        "composer"
+      ]
+    },
+    {
+      "id": "fastlane",
+      "name": "fastlane",
+      "repo": "fastlane/fastlane",
+      "ref": "2.243.0",
+      "ecosystem": "gem",
+      "manifests": "Gemfile.lock",
+      "url": "https://codeload.github.com/fastlane/fastlane/tar.gz/refs/tags/2.243.0",
+      "archive": "fastlane.tar.gz",
+      "bytes": 43390733,
+      "sha256": "77e1b10dd94e3aa1e6ab4bf8cf0774a541b98c63eb9c7ff4493835fd665926b9",
+      "expectedEcosystems": [
+        "gem",
+        "maven",
+        "cocoapods"
+      ],
+      "notes": "large Ruby monorepo with Gemfile.lock; includes Maven and CocoaPods fixtures",
+      "ecosystems": [
+        "gem",
+        "maven",
+        "cocoapods"
+      ]
+    },
+    {
+      "id": "demo",
+      "name": "Pig BOM demo project",
+      "repo": null,
+      "ref": null,
+      "ecosystem": "multi",
+      "manifests": "npm lock v3, requirements.txt, go.mod, Cargo.lock, pom.xml, Gemfile.lock, composer.lock, .csproj",
+      "url": null,
+      "archive": "public/samples/demo-project.zip",
+      "localPath": "public/samples/demo-project.zip",
+      "bytes": 14719,
+      "sha256": "e822c02b5edc2974a55c89c3f0539a9f78c71a953e3bd0ad03068f2273570f06",
+      "expectedEcosystems": [
+        "npm",
+        "pypi",
+        "golang",
+        "cargo",
+        "maven",
+        "nuget",
+        "gem",
+        "composer"
+      ],
+      "notes": "bundled multi-ecosystem sample used by the product and QA",
+      "ecosystems": [
+        "multi"
+      ]
+    }
+  ]
+}

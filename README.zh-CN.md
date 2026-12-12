@@ -129,6 +129,25 @@ npm run icons:fetch  # 重新生成内置图标数据
 
 架构设计、性能取舍与扩展点见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。
 
+## 性能基准
+
+项目内置可复现的基准测试，对固定版本的真实开源项目运行 [`npm run bench`](benchmarks/README.md)。
+基准会下载并校验发布归档，通过生产引擎测量扫描与漏洞匹配耗时，并用 29 个带已知漏洞的真实
+包版本验证检测能力，另可运行浏览器端到端基准。
+
+| 项目 | 固定版本 | 组件数 | 扫描中位数 |
+| --- | --- | ---: | ---: |
+| Vite（pnpm monorepo） | v8.4.2 | 168 | 2061 ms |
+| Pipenv（Pipfile.lock） | v2026.12.6 | 121 | 619 ms |
+| Prometheus（Go + npm） | v3.17.0 | 2136 | 2121 ms |
+| Tokio（Rust） | tokio-1.54.2 | 202 | 184 ms |
+| fastlane（Ruby） | 2.243.0 | 168 | 1879 ms |
+| 示例工程（多生态） | 内置 | 111 | 44 ms |
+
+汇总：**76.5 MiB 真实归档 → 2,946 个唯一组件，总扫描耗时约 7.2 s**；对离线数据库匹配得到
+**517 条漏洞，耗时约 1.0 s**；检测回归集为 **29/29 个真实包，干净版本 0 误报**。
+环境信息、完整表格、浏览器指标与基线/回归流程见 [benchmarks/README.md](benchmarks/README.md)。
+
 ## 许可证
 
 [MIT](LICENSE)。第三方图标、字体与漏洞数据的署名信息见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。

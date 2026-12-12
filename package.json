@@ -3,7 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "Pig BOM — a fully client-side software bill of materials explorer and vulnerability scanner.",
+  "description": "Pig BOM \u2014 a fully client-side software bill of materials explorer and vulnerability scanner.",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -38,7 +38,14 @@
     "data:build": "node scripts/data/build.mjs",
     "data:seed": "node scripts/data/seed.mjs",
     "crawl": "node scripts/crawler/run.mjs",
-    "crawl:verify": "node scripts/crawler/verify.mjs"
+    "crawl:verify": "node scripts/crawler/verify.mjs",
+    "bench:prepare": "node scripts/bench/prepare.mjs",
+    "bench:engine": "vitest run --config vitest.bench.config.ts",
+    "bench": "npm run bench:prepare && npm run bench:engine && node scripts/bench/report.mjs",
+    "bench:report": "node scripts/bench/report.mjs",
+    "bench:baseline": "node scripts/bench/report.mjs --update-baseline",
+    "bench:check": "node scripts/bench/report.mjs --check",
+    "bench:browser": "node scripts/bench/browser.mjs"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.1",
@@ -58,6 +65,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "playwright-core": "^1.66.0",
     "tailwindcss": "^4.3.5",
     "typescript": "^5.9.3",
     "vite": "^8.4.2",

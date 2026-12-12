@@ -1,0 +1,867 @@
+{
+  "schema": 1,
+  "updatedAt": "2026-12-12T02:10:19.383Z",
+  "engine": {
+    "schema": 1,
+    "kind": "engine",
+    "generatedAt": "2026-12-12T02:10:11.265Z",
+    "startedAt": "2026-12-12T02:09:40.810Z",
+    "environment": {
+      "node": "v24.22.3",
+      "platform": "linux",
+      "arch": "x64",
+      "cpu": "Intel(R) Xeon(R) CPU E5-2440 v2 @ 1.90GHz",
+      "cores": 25,
+      "totalMemoryMiB": 32092
+    },
+    "database": {
+      "generatedAt": "2026-12-11T13:38:25.000Z",
+      "totalRecords": 3530,
+      "sources": [
+        "osv",
+        "rustsec",
+        "govulndb",
+        "pypa",
+        "rubysec",
+        "php"
+      ]
+    },
+    "passes": 3,
+    "projects": [
+      {
+        "id": "vite",
+        "name": "Vite",
+        "repo": "vitejs/vite",
+        "ref": "v8.4.2",
+        "ecosystem": "npm",
+        "manifestsHint": "pnpm-lock.yaml",
+        "notes": "pnpm workspace monorepo with many lockfile fixtures",
+        "archiveBytes": 13261821,
+        "archiveMiB": 12.65,
+        "passes": 3,
+        "coldMs": 2163,
+        "scanMs": 2061,
+        "bestMs": 1951,
+        "throughputMBps": 6.14,
+        "components": 168,
+        "manifests": 317,
+        "filesScanned": 3023,
+        "extractedBytes": 577706,
+        "direct": 168,
+        "transitive": 0,
+        "ecosystems": {
+          "npm": 168
+        },
+        "warnings": 100,
+        "expectedEcosystemsOk": true,
+        "missingEcosystems": [],
+        "rssPeakMb": 360.1,
+        "rssDeltaMb": 27.2,
+        "heapAfterMb": 46.2,
+        "samples": [
+          1951,
+          2207,
+          2061
+        ]
+      },
+      {
+        "id": "pipenv",
+        "name": "Pipenv",
+        "repo": "pypa/pipenv",
+        "ref": "v2026.12.6",
+        "ecosystem": "pypi",
+        "manifestsHint": "Pipfile.lock",
+        "notes": "Pipfile.lock plus many test-fixture requirements files",
+        "archiveBytes": 13240853,
+        "archiveMiB": 12.63,
+        "passes": 3,
+        "coldMs": 695,
+        "scanMs": 619,
+        "bestMs": 570,
+        "throughputMBps": 20.4,
+        "components": 121,
+        "manifests": 18,
+        "filesScanned": 1111,
+        "extractedBytes": 132461,
+        "direct": 121,
+        "transitive": 0,
+        "ecosystems": {
+          "pypi": 121
+        },
+        "warnings": 10,
+        "expectedEcosystemsOk": true,
+        "missingEcosystems": [],
+        "rssPeakMb": 348.3,
+        "rssDeltaMb": -25.2,
+        "heapAfterMb": 21.8,
+        "samples": [
+          619,
+          656,
+          570
+        ]
+      },
+      {
+        "id": "gin",
+        "name": "Gin",
+        "repo": "gin-gonic/gin",
+        "ref": "v1.12.0",
+        "ecosystem": "golang",
+        "manifestsHint": "go.mod/go.sum",
+        "notes": "compact Go module graph",
+        "archiveBytes": 202215,
+        "archiveMiB": 0.19,
+        "passes": 3,
+        "coldMs": 29,
+        "scanMs": 24,
+        "bestMs": 23,
+        "throughputMBps": 7.92,
+        "components": 40,
+        "manifests": 2,
+        "filesScanned": 130,
+        "extractedBytes": 10081,
+        "direct": 15,
+        "transitive": 25,
+        "ecosystems": {
+          "golang": 40
+        },
+        "warnings": 0,
+        "expectedEcosystemsOk": true,
+        "missingEcosystems": [],
+        "rssPeakMb": 348.3,
+        "rssDeltaMb": 0,
+        "heapAfterMb": 24.6,
+        "samples": [
+          24,
+          23,
+          35
+        ]
+      },
+      {
+        "id": "prometheus",
+        "name": "Prometheus",
+        "repo": "prometheus/prometheus",
+        "ref": "v3.17.0",
+        "ecosystem": "golang",
+        "manifestsHint": "go.mod/go.sum",
+        "notes": "large Go dependency graph plus the Prometheus npm/React UI",
+        "archiveBytes": 6640562,
+        "archiveMiB": 6.33,
+        "passes": 3,
+        "coldMs": 2180,
+        "scanMs": 2121,
+        "bestMs": 2034,
+        "throughputMBps": 2.98,
+        "components": 2136,
+        "manifests": 17,
+        "filesScanned": 1779,
+        "extractedBytes": 960599,
+        "direct": 233,
+        "transitive": 1903,
+        "ecosystems": {
+          "npm": 1766,
+          "golang": 370
+        },
+        "warnings": 100,
+        "expectedEcosystemsOk": true,
+        "missingEcosystems": [],
+        "rssPeakMb": 365.5,
+        "rssDeltaMb": 13.9,
+        "heapAfterMb": 101,
+        "samples": [
+          2121,
+          2325,
+          2034
+        ]
+      },
+      {
+        "id": "tokio",
+        "name": "Tokio",
+        "repo": "tokio-rs/tokio",
+        "ref": "tokio-1.54.2",
+        "ecosystem": "cargo",
+        "manifestsHint": "Cargo.lock",
+        "notes": "Rust workspace crate graph",
+        "archiveBytes": 1301468,
+        "archiveMiB": 1.24,
+        "passes": 3,
+        "coldMs": 181,
+        "scanMs": 184,
+        "bestMs": 146,
+        "throughputMBps": 6.74,
+        "components": 202,
+        "manifests": 14,
+        "filesScanned": 887,
+        "extractedBytes": 67919,
+        "direct": 49,
+        "transitive": 153,
+        "ecosystems": {
+          "cargo": 202
+        },
+        "warnings": 65,
+        "expectedEcosystemsOk": true,
+        "missingEcosystems": [],
+        "rssPeakMb": 367.3,
+        "rssDeltaMb": 0,
+        "heapAfterMb": 73.4,
+        "samples": [
+          146,
+          190,
+          184
+        ]
+      },
+      {
+        "id": "commons-lang",
+        "name": "Apache Commons Lang",
+        "repo": "apache/commons-lang",
+        "ref": "rel/commons-lang-3.22.0",
+        "ecosystem": "maven",
+        "manifestsHint": "pom.xml",
+        "notes": "Maven single-module project",
+        "archiveBytes": 1553612,
+        "archiveMiB": 1.48,
+        "passes": 3,
+        "coldMs": 268,
+        "scanMs": 225,
+        "bestMs": 222,
+        "throughputMBps": 6.58,
+        "components": 7,
+        "manifests": 1,
+        "filesScanned": 728,
+        "extractedBytes": 35594,
+        "direct": 7,
+        "transitive": 0,
+        "ecosystems": {
+          "maven": 7
+        },
+        "warnings": 5,
+        "expectedEcosystemsOk": true,
+        "missingEcosystems": [],
+        "rssPeakMb": 366.7,
+        "rssDeltaMb": 0,
+        "heapAfterMb": 29.7,
+        "samples": [
+          222,
+          225,
+          252
+        ]
+      },
+      {
+        "id": "composer",
+        "name": "Composer",
+        "repo": "composer/composer",
+        "ref": "2.11.4",
+        "ecosystem": "composer",
+        "manifestsHint": "composer.lock",
+        "notes": "PHP Composer lockfile",
+        "archiveBytes": 626761,
+        "archiveMiB": 0.6,
+        "passes": 3,
+        "coldMs": 87,
+        "scanMs": 67,
+        "bestMs": 66,
+        "throughputMBps": 8.96,
+        "components": 36,
+        "manifests": 2,
+        "filesScanned": 330,
+        "extractedBytes": 97227,
+        "direct": 27,
+        "transitive": 9,
+        "ecosystems": {
+          "composer": 36
+        },
+        "warnings": 0,
+        "expectedEcosystemsOk": true,
+        "missingEcosystems": [],
+        "rssPeakMb": 367.1,
+        "rssDeltaMb": 0.2,
+        "heapAfterMb": 28.9,
+        "samples": [
+          67,
+          71,
+          66
+        ]
+      },
+      {
+        "id": "fastlane",
+        "name": "fastlane",
+        "repo": "fastlane/fastlane",
+        "ref": "2.243.0",
+        "ecosystem": "gem",
+        "manifestsHint": "Gemfile.lock",
+        "notes": "large Ruby monorepo with Gemfile.lock; includes Maven and CocoaPods fixtures",
+        "archiveBytes": 43390733,
+        "archiveMiB": 41.38,
+        "passes": 3,
+        "coldMs": 1901,
+        "scanMs": 1879,
+        "bestMs": 1774,
+        "throughputMBps": 22.02,
+        "components": 168,
+        "manifests": 13,
+        "filesScanned": 3087,
+        "extractedBytes": 24907,
+        "direct": 41,
+        "transitive": 127,
+        "ecosystems": {
+          "maven": 13,
+          "gem": 154,
+          "cocoapods": 1
+        },
+        "warnings": 7,
+        "expectedEcosystemsOk": true,
+        "missingEcosystems": [],
+        "rssPeakMb": 466.9,
+        "rssDeltaMb": 0.5,
+        "heapAfterMb": 26,
+        "samples": [
+          1879,
+          1774,
+          1930
+        ]
+      },
+      {
+        "id": "demo",
+        "name": "Pig BOM demo project",
+        "repo": null,
+        "ref": null,
+        "ecosystem": "multi",
+        "manifestsHint": "npm lock v3, requirements.txt, go.mod, Cargo.lock, pom.xml, Gemfile.lock, composer.lock, .csproj",
+        "notes": "bundled multi-ecosystem sample used by the product and QA",
+        "archiveBytes": 14719,
+        "archiveMiB": 0.01,
+        "passes": 3,
+        "coldMs": 91,
+        "scanMs": 44,
+        "bestMs": 38,
+        "throughputMBps": 0.23,
+        "components": 111,
+        "manifests": 14,
+        "filesScanned": 19,
+        "extractedBytes": 36301,
+        "direct": 29,
+        "transitive": 82,
+        "ecosystems": {
+          "npm": 78,
+          "pypi": 8,
+          "golang": 3,
+          "cargo": 5,
+          "maven": 4,
+          "nuget": 2,
+          "gem": 7,
+          "composer": 4
+        },
+        "warnings": 1,
+        "expectedEcosystemsOk": true,
+        "missingEcosystems": [],
+        "rssPeakMb": 384.5,
+        "rssDeltaMb": -41.3,
+        "heapAfterMb": 26,
+        "samples": [
+          48,
+          44,
+          38
+        ]
+      }
+    ],
+    "matching": {
+      "components": 2946,
+      "uniqueEcosystems": 8,
+      "requestedShards": 322,
+      "fetchedShards": 322,
+      "cacheHits": 0,
+      "matchMs": 1009,
+      "advisories": 517,
+      "affectedPackages": 64,
+      "warnings": 0,
+      "advisoriesBySeverity": {
+        "critical": 46,
+        "high": 202,
+        "medium": 177,
+        "low": 39,
+        "unknown": 53
+      },
+      "advisoriesByEcosystem": {
+        "gem": 119,
+        "maven": 62,
+        "golang": 75,
+        "pypi": 142,
+        "npm": 85,
+        "cargo": 8,
+        "composer": 23,
+        "nuget": 3
+      }
+    },
+    "totals": {
+      "archives": 9,
+      "archiveMiB": 76.51,
+      "components": 2989,
+      "uniqueComponents": 2946,
+      "scanMs": 7224
+    }
+  },
+  "detection": {
+    "schema": 1,
+    "kind": "detection",
+    "generatedAt": "2026-12-12T02:10:12.120Z",
+    "database": {
+      "generatedAt": "2026-12-11T13:38:25.000Z",
+      "totalRecords": 3530
+    },
+    "cases": 29,
+    "detected": 29,
+    "detectedRatio": 100,
+    "advisories": 379,
+    "averageMatchesPerCase": 13.07,
+    "totalMs": 239,
+    "averageMsPerCase": 8.24,
+    "cleanControls": 2,
+    "cleanFalsePositives": 0,
+    "details": [
+      {
+        "ecosystem": "npm",
+        "package": "lodash",
+        "version": "4.17.15",
+        "expected": "prototype pollution",
+        "matched": 5,
+        "topSeverity": "high",
+        "topAdvisory": "GHSA-35jh-r3h4-6jhm",
+        "fixedVersions": [
+          "4.17.21",
+          "4.17.19",
+          "4.18.0"
+        ]
+      },
+      {
+        "ecosystem": "npm",
+        "package": "minimist",
+        "version": "1.2.0",
+        "expected": "prototype pollution",
+        "matched": 2,
+        "topSeverity": "critical",
+        "topAdvisory": "GHSA-xvch-5gv4-984h",
+        "fixedVersions": [
+          "1.2.6",
+          "1.2.3"
+        ]
+      },
+      {
+        "ecosystem": "npm",
+        "package": "axios",
+        "version": "0.21.0",
+        "expected": "SSRF / ReDoS",
+        "matched": 25,
+        "topSeverity": "high",
+        "topAdvisory": "GHSA-3g43-6gmg-66jw",
+        "fixedVersions": [
+          "0.31.1",
+          "0.30.3",
+          "0.21.2"
+        ]
+      },
+      {
+        "ecosystem": "npm",
+        "package": "express",
+        "version": "4.17.1",
+        "expected": "open redirect",
+        "matched": 2,
+        "topSeverity": "medium",
+        "topAdvisory": "GHSA-qw6h-vgh9-j6wx",
+        "fixedVersions": [
+          "4.20.0",
+          "4.19.2"
+        ]
+      },
+      {
+        "ecosystem": "npm",
+        "package": "ejs",
+        "version": "3.1.5",
+        "expected": "template injection",
+        "matched": 2,
+        "topSeverity": "critical",
+        "topAdvisory": "GHSA-phwq-j96m-2c2q",
+        "fixedVersions": [
+          "3.1.7",
+          "3.1.10"
+        ]
+      },
+      {
+        "ecosystem": "npm",
+        "package": "jsonwebtoken",
+        "version": "8.5.1",
+        "expected": "verification bypass",
+        "matched": 3,
+        "topSeverity": "high",
+        "topAdvisory": "GHSA-8cf7-32gw-wr33",
+        "fixedVersions": [
+          "9.0.0"
+        ]
+      },
+      {
+        "ecosystem": "npm",
+        "package": "ws",
+        "version": "7.4.0",
+        "expected": "ReDoS",
+        "matched": 4,
+        "topSeverity": "high",
+        "topAdvisory": "GHSA-37g9-w4hg-h9qr",
+        "fixedVersions": [
+          "7.5.14",
+          "7.5.10",
+          "7.5.11"
+        ]
+      },
+      {
+        "ecosystem": "npm",
+        "package": "moment",
+        "version": "2.29.1",
+        "expected": "path traversal",
+        "matched": 2,
+        "topSeverity": "high",
+        "topAdvisory": "GHSA-8hfj-j24r-96c4",
+        "fixedVersions": [
+          "2.29.2",
+          "2.29.4"
+        ]
+      },
+      {
+        "ecosystem": "pypi",
+        "package": "Django",
+        "version": "3.2.0",
+        "expected": "SQL injection / validation",
+        "matched": 38,
+        "topSeverity": "critical",
+        "topAdvisory": "GHSA-2gwj-7jmv-h26r",
+        "fixedVersions": [
+          "3.2.13",
+          "4.2.26",
+          "3.2.14"
+        ]
+      },
+      {
+        "ecosystem": "pypi",
+        "package": "requests",
+        "version": "2.25.0",
+        "expected": "proxy credential leak",
+        "matched": 4,
+        "topSeverity": "medium",
+        "topAdvisory": "GHSA-9hjg-9r4m-mvj7",
+        "fixedVersions": [
+          "2.32.4",
+          "2.32.0",
+          "2.33.0"
+        ]
+      },
+      {
+        "ecosystem": "pypi",
+        "package": "PyYAML",
+        "version": "5.3",
+        "expected": "arbitrary code execution",
+        "matched": 2,
+        "topSeverity": "critical",
+        "topAdvisory": "GHSA-6757-jp84-gxfx",
+        "fixedVersions": [
+          "5.3.1",
+          "5.4"
+        ]
+      },
+      {
+        "ecosystem": "pypi",
+        "package": "Pillow",
+        "version": "8.1.1",
+        "expected": "buffer overflows",
+        "matched": 66,
+        "topSeverity": "critical",
+        "topAdvisory": "GHSA-332p-7hrc-92wf",
+        "fixedVersions": [
+          "13.0.0",
+          "10.2.0",
+          "8.3.0"
+        ]
+      },
+      {
+        "ecosystem": "pypi",
+        "package": "Jinja2",
+        "version": "2.11.2",
+        "expected": "sandbox escape",
+        "matched": 5,
+        "topSeverity": "high",
+        "topAdvisory": "GHSA-q2x7-8rv6-6q7h",
+        "fixedVersions": [
+          "3.1.5",
+          "3.1.6",
+          "2.11.3"
+        ]
+      },
+      {
+        "ecosystem": "pypi",
+        "package": "urllib3",
+        "version": "1.26.2",
+        "expected": "request smuggling",
+        "matched": 12,
+        "topSeverity": "high",
+        "topAdvisory": "GHSA-2xpw-w6gg-jr37",
+        "fixedVersions": [
+          "2.6.0",
+          "2.6.3",
+          "2.8.0"
+        ]
+      },
+      {
+        "ecosystem": "pypi",
+        "package": "cryptography",
+        "version": "3.3.1",
+        "expected": "buffer overflow",
+        "matched": 14,
+        "topSeverity": "critical",
+        "topAdvisory": "GHSA-rhm9-p9w5-fwm7",
+        "fixedVersions": [
+          "3.3.2",
+          "42.0.0",
+          "48.0.1"
+        ]
+      },
+      {
+        "ecosystem": "golang",
+        "package": "github.com/gin-gonic/gin",
+        "version": "v1.6.3",
+        "expected": "XSS / header injection",
+        "matched": 3,
+        "topSeverity": "high",
+        "topAdvisory": "GHSA-h395-qcrw-5vmq",
+        "fixedVersions": [
+          "1.7.7",
+          "1.9.1",
+          "1.9.0"
+        ]
+      },
+      {
+        "ecosystem": "golang",
+        "package": "github.com/gorilla/websocket",
+        "version": "v1.4.2",
+        "expected": "DoS",
+        "matched": 1,
+        "topSeverity": "medium",
+        "topAdvisory": "GHSA-w67g-5rqw-f597",
+        "fixedVersions": [
+          "1.5.3"
+        ]
+      },
+      {
+        "ecosystem": "golang",
+        "package": "golang.org/x/net",
+        "version": "v0.0.0-20210226172049-e18ecbb05110",
+        "expected": "HTTP/2 DoS",
+        "matched": 32,
+        "topSeverity": "high",
+        "topAdvisory": "GHSA-4374-p667-p6c8",
+        "fixedVersions": [
+          "0.17.0",
+          "0.0.0-20220906165146-f3363e06e74c",
+          "0.0.0-20210520170846-37e1c6afe023"
+        ]
+      },
+      {
+        "ecosystem": "cargo",
+        "package": "hyper",
+        "version": "0.13.0",
+        "expected": "HTTP request smuggling",
+        "matched": 4,
+        "topSeverity": "critical",
+        "topAdvisory": "GHSA-5h46-h7hh-c6x9",
+        "fixedVersions": [
+          "0.14.10",
+          "0.13.10",
+          "0.14.12"
+        ]
+      },
+      {
+        "ecosystem": "cargo",
+        "package": "time",
+        "version": "0.1.44",
+        "expected": "segfault",
+        "matched": 1,
+        "topSeverity": "medium",
+        "topAdvisory": "GHSA-wcg3-cvx6-7396",
+        "fixedVersions": [
+          "0.2.23"
+        ]
+      },
+      {
+        "ecosystem": "cargo",
+        "package": "tokio",
+        "version": "0.2.25",
+        "expected": "memory leak",
+        "matched": 3,
+        "topSeverity": "high",
+        "topAdvisory": "GHSA-fg7r-2g4j-5cgr",
+        "fixedVersions": [
+          "1.8.4",
+          "1.18.5",
+          "1.38.2"
+        ]
+      },
+      {
+        "ecosystem": "maven",
+        "package": "org.apache.logging.log4j:log4j-core",
+        "version": "2.14.1",
+        "expected": "Log4Shell",
+        "matched": 8,
+        "topSeverity": "critical",
+        "topAdvisory": "GHSA-7rjr-3q55-vv33",
+        "fixedVersions": [
+          "2.16.0",
+          "2.15.0",
+          "2.17.0"
+        ]
+      },
+      {
+        "ecosystem": "maven",
+        "package": "com.fasterxml.jackson.core:jackson-databind",
+        "version": "2.9.10",
+        "expected": "deserialization",
+        "matched": 50,
+        "topSeverity": "critical",
+        "topAdvisory": "GHSA-4w82-r329-3q67",
+        "fixedVersions": [
+          "2.9.10.3",
+          "2.9.10.4",
+          "2.9.10.1"
+        ]
+      },
+      {
+        "ecosystem": "maven",
+        "package": "org.apache.commons:commons-text",
+        "version": "1.9",
+        "expected": "code execution",
+        "matched": 1,
+        "topSeverity": "critical",
+        "topAdvisory": "GHSA-599f-7c49-w659",
+        "fixedVersions": [
+          "1.10.0"
+        ]
+      },
+      {
+        "ecosystem": "gem",
+        "package": "rails",
+        "version": "7.0.0",
+        "expected": "possible XSS",
+        "matched": 1,
+        "topSeverity": "medium",
+        "topAdvisory": "GHSA-9822-6m93-xqf4",
+        "fixedVersions": [
+          "7.0.8.1"
+        ]
+      },
+      {
+        "ecosystem": "gem",
+        "package": "rack",
+        "version": "2.2.2",
+        "expected": "path traversal / shell escape",
+        "matched": 40,
+        "topSeverity": "critical",
+        "topAdvisory": "GHSA-wq4h-7r42-5hrr",
+        "fixedVersions": [
+          "2.2.3.1",
+          "2.2.6.3",
+          "2.2.25"
+        ]
+      },
+      {
+        "ecosystem": "gem",
+        "package": "nokogiri",
+        "version": "1.10.10",
+        "expected": "XXE / DoS",
+        "matched": 35,
+        "topSeverity": "critical",
+        "topAdvisory": "GHSA-353f-x4gh-cqq8",
+        "fixedVersions": [
+          "1.18.9",
+          "1.12.5",
+          "1.13.2"
+        ]
+      },
+      {
+        "ecosystem": "composer",
+        "package": "guzzlehttp/guzzle",
+        "version": "7.4.0",
+        "expected": "header injection",
+        "matched": 13,
+        "topSeverity": "high",
+        "topAdvisory": "GHSA-25mq-v84q-4j7r",
+        "fixedVersions": [
+          "7.4.5",
+          "7.4.3",
+          "7.4.4"
+        ]
+      },
+      {
+        "ecosystem": "nuget",
+        "package": "Newtonsoft.Json",
+        "version": "12.0.3",
+        "expected": "deserialization",
+        "matched": 1,
+        "topSeverity": "high",
+        "topAdvisory": "GHSA-5crp-9r3c-p9vr",
+        "fixedVersions": [
+          "13.0.1"
+        ]
+      }
+    ]
+  },
+  "browser": {
+    "schema": 1,
+    "kind": "browser",
+    "generatedAt": "2026-12-12T02:09:14.296Z",
+    "environment": {
+      "chromium": "/usr/bin/chromium",
+      "viewport": "1440x1000"
+    },
+    "projects": [
+      {
+        "id": "vite",
+        "name": "Vite",
+        "archiveMiB": 12.65,
+        "components": 168,
+        "loadMs": 1490,
+        "scanMs": 2040,
+        "vulnMs": 229,
+        "tableSwitchMs": 317,
+        "tableRows": 22
+      },
+      {
+        "id": "pipenv",
+        "name": "Pipenv",
+        "archiveMiB": 12.63,
+        "components": 121,
+        "loadMs": 1194,
+        "scanMs": 887,
+        "vulnMs": 678,
+        "tableSwitchMs": 320,
+        "tableRows": 22
+      },
+      {
+        "id": "commons-lang",
+        "name": "Apache Commons Lang",
+        "archiveMiB": 1.48,
+        "components": 7,
+        "loadMs": 1247,
+        "scanMs": 744,
+        "vulnMs": 234,
+        "tableSwitchMs": 324,
+        "tableRows": 7
+      },
+      {
+        "id": "demo",
+        "name": "Pig BOM demo project",
+        "archiveMiB": 0.01,
+        "components": 111,
+        "loadMs": 1153,
+        "scanMs": 1064,
+        "vulnMs": 661,
+        "tableSwitchMs": 344,
+        "tableRows": 22
+      }
+    ],
+    "errors": []
+  }
+}
