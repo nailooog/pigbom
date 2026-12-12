@@ -25,5 +25,5 @@
     },
     "types": ["vite/client", "node"]
   },
-  "include": ["src", "tests", "benchmarks", "vite.config.ts", "vitest.config.ts", "vitest.bench.config.ts", "scripts/bench"]
+  "include": ["src", "tests", "benchmarks", "vite.config.ts", "vitest.config.ts", "vitest.bench.config.ts", "vite.cli.config.ts", "scripts/bench", "scripts/cli"]
 }

@@ -30,6 +30,7 @@
 - **19 个生态系统，一份 BOM。** 覆盖 Node.js、Python、Go、Rust、Java、.NET、Ruby、PHP、Dart、Swift、Elixir、Objective-C/CocoaPods、C/C++（Conan、vcpkg）、R、Haskell、Lua、Conda 以及松散清单文件，支持混合多种语言与生态的 monorepo。
 - **内置安全情报。** 在浏览器本地匹配 8 个漏洞源提供的 CVE/GHSA，覆盖 13 个有 OSV 数据的包生态系统，给出修复版本、CVSS、CWE 与来源链接；数据库通过 GitHub Actions 每日刷新。
 - **端侧漏洞翻译。** 在 Chromium 内核浏览器中，可调用浏览器内置的离线翻译模型将漏洞标题与详情翻译为界面语言，支持原文/译文切换并本地缓存；漏洞文本不会离开设备。
+- **命令行工具。** 同一套引擎可在 Node.js 中无头运行：扫描目录/压缩包、导出 CycloneDX/SPDX/CSV、离线匹配漏洞，并可按严重级别让 CI 失败——见 [docs/CLI.md](docs/CLI.md)。
 - **树状 + 表格视图。** 依赖树遵循真实的 lockfile 依赖关系，虚拟化表格在数万组件的项目中依然流畅。
 - **标准 SBOM 导出。** 支持 CycloneDX 1.5、SPDX 2.3、CSV 与原生 JSON，包含 purl、哈希、许可证、作用域与依赖关系。
 - **20 种语言、明暗主题。** 完整本地化并支持 RTL；主题跟随系统并可手动切换。
@@ -70,6 +71,30 @@ npm run dev      # http://127.0.0.1:5173/
 npm run build    # 输出到 dist/，默认 base 路径为 /pigbom/
 npm run preview
 ```
+
+## 命令行工具（CLI）
+
+同一套扫描、SBOM 导出与漏洞匹配引擎可在不打开浏览器的情况下运行（Node.js 22.12+）：
+
+```bash
+npm ci
+npm run cli:build                    # 构建 dist-cli/pigbom.mjs
+node dist-cli/pigbom.mjs scan ./my-project
+
+# 开发时按需构建并运行
+npm run cli -- scan ./service.zip --format cyclonedx -o sbom.cdx.json
+
+# CI 场景：出现高危/严重漏洞时退出码为 3
+node dist-cli/pigbom.mjs scan . --offline --fail-on high
+
+# 一次性下载完整离线库，之后可完全离线扫描
+node dist-cli/pigbom.mjs db update
+node dist-cli/pigbom.mjs scan . --offline
+```
+
+构建后执行 `npm link` 可获得全局 `pigbom` 命令。输出格式：`text`（默认）、
+`json`（BOM + 完整漏洞匹配）、`cyclonedx`、`spdx`、`csv`。全部参数、数据库解析顺序与
+退出码见 [docs/CLI.md](docs/CLI.md)。
 
 ## 支持的生态系统
 

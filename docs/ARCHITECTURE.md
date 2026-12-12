@@ -195,8 +195,10 @@ instructions.
 ## Repository layout
 
 ```
+bin/           global `pigbom` launcher for the CLI
 src/
   app/         route shells and page composition
+  cli/         Node.js CLI: filesystem intake, database resolution, reports
   components/  reusable UI (tables, trees, drawers, dialogs, charts)
   core/        scan engine: archives, workers, parsers, normalization, exporters
   vuln/        client matching engine, version comparators, shard cache
@@ -207,6 +209,7 @@ src/
   types/       frozen contracts
   utils/       formatting, hashing, downloads
 scripts/
+  cli/         CLI build / run / smoke helpers
   crawler/     multi-source advisory collectors + normalizers
   data/        database shard builder + seed generator
   icons/       reproducible icon data generator

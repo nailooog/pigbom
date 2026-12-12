@@ -31,6 +31,7 @@ offline vulnerability database. No uploads, no account, no server.
 - **19 ecosystems, one BOM.** Node.js, Python, Go, Rust, Java, .NET, Ruby, PHP, Dart, Swift, Elixir, Objective-C/CocoaPods, C/C++ (Conan, vcpkg), R, Haskell, Lua, Conda and loose manifests — including monorepos that mix several of them.
 - **Security intelligence built in.** Client-side matching against CVEs/GHSAs from eight advisory sources, covering the 13 OSV-backed package ecosystems with fixed versions, CVSS, CWEs and source links. The database refreshes daily through GitHub Actions.
 - **On-device advisory translation.** In Chromium-based browsers, advisory titles and details can be translated into the interface language with the browser's built-in offline translation model — with an original/translated toggle and local caching. No advisory text leaves the device.
+- **Command-line interface.** The same engine runs headless in Node.js: scan directories or archives, export CycloneDX/SPDX/CSV, match vulnerabilities offline and fail CI jobs on severity thresholds — see [docs/CLI.md](docs/CLI.md).
 - **Tree and table views.** A dependency tree that follows the real lockfile graph, and a virtualized table that stays smooth on projects with tens of thousands of components.
 - **Standard SBOM export.** CycloneDX 1.5, SPDX 2.3, CSV and native JSON, with purls, hashes, licenses, scopes and dependency relationships.
 - **20 languages, dark/light themes.** Fully localized UI with RTL support; system-aware theming.
@@ -73,6 +74,32 @@ Production build:
 npm run build    # dist/, base path /pigbom/
 npm run preview
 ```
+
+## CLI
+
+The same scanning, SBOM export and vulnerability-matching engines run without a
+browser (Node.js 22.12+):
+
+```bash
+npm ci
+npm run cli:build                    # build dist-cli/pigbom.mjs
+node dist-cli/pigbom.mjs scan ./my-project
+
+# or build-on-demand during development
+npm run cli -- scan ./service.zip --format cyclonedx -o sbom.cdx.json
+
+# CI-friendly: exit 3 when high/critical advisories are found
+node dist-cli/pigbom.mjs scan . --offline --fail-on high
+
+# one-time full offline database, then fully offline scans
+node dist-cli/pigbom.mjs db update
+node dist-cli/pigbom.mjs scan . --offline
+```
+
+`npm link` exposes a global `pigbom` command after building. Formats: `text`
+(default), `json` (BOM plus full vulnerability matches), `cyclonedx`, `spdx`,
+`csv`. All flags, database resolution and exit codes are documented in
+[docs/CLI.md](docs/CLI.md).
 
 ## Supported ecosystems
 

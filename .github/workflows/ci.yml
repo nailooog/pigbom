@@ -45,6 +45,12 @@ jobs:
       - name: Unit tests
         run: npm test
 
+      - name: Build CLI
+        run: npm run cli:build
+
+      - name: CLI smoke test
+        run: npm run cli:smoke
+
       - name: Verify committed seed vulnerability database
         run: node scripts/crawler/verify.mjs --db public/data/vuln --seed --log-level info
 

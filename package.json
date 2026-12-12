@@ -45,7 +45,10 @@
     "bench:report": "node scripts/bench/report.mjs",
     "bench:baseline": "node scripts/bench/report.mjs --update-baseline",
     "bench:check": "node scripts/bench/report.mjs --check",
-    "bench:browser": "node scripts/bench/browser.mjs"
+    "bench:browser": "node scripts/bench/browser.mjs",
+    "cli": "node scripts/cli/run.mjs",
+    "cli:build": "node scripts/cli/build.mjs",
+    "cli:smoke": "node scripts/cli/smoke.mjs"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.1",
@@ -70,5 +73,8 @@
     "typescript": "^5.9.3",
     "vite": "^8.4.2",
     "vitest": "^5.1.2"
+  },
+  "bin": {
+    "pigbom": "bin/pigbom.mjs"
   }
 }

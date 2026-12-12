@@ -6,6 +6,7 @@ jspm_packages/
 
 # Build output
 dist/
+dist-cli/
 dist-ssr/
 build/
 out/
